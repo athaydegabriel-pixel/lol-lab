@@ -56,14 +56,18 @@ class App {
     $('#view-panel').innerHTML = '<div class="empty"><span class="spinner"></span> Carregando dados do patch…</div>';
     const patch = new Patch(ver, ver === latest);
     this.models.clear();
-    const [registry, champList, items, trees, perksBin, perkStyles] = await Promise.all([
+    const [registry, champList, items, trees, perksBin, perkStyles, summoners] = await Promise.all([
       loadRegistry(patch.short), patch.championList(), patch.items(), patch.runes(), patch.perksBin(), patch.perkStyles(),
+      patch.summoners().catch(() => ({})),
     ]);
     const runeNames = {};
     for (const t of trees) for (const s of t.slots) for (const r of s.runes) runeNames[r.id] = r.name;
     this.env = {
       patch, registry, champList, allItems: riftItems(items), trees, perksBin, runeNames,
       shardRows: shardRows(perkStyles), itemsBin: null, itemsBinReady: false,
+      summoners: Object.fromEntries(Object.entries(summoners).filter(([, s]) => (s.modes || []).includes('CLASSIC'))),
+      sharedBin: null, sharedBinReady: false,
+      season: Number(ver.split('.')[0]),
     };
     // Os dados internos dos itens são grandes (~16 MB): carregam em segundo plano.
     const env = this.env;
@@ -71,6 +75,12 @@ class App {
       if (this.env !== env) return;
       env.itemsBin = bin; env.itemsBinReady = true;
       this.panel.build(); this.renderView();
+    });
+    // Fórmulas dos feitiços de invocador (~9 MB): também em segundo plano.
+    patch.sharedBin().then((bin) => {
+      if (this.env !== env) return;
+      env.sharedBin = bin; env.sharedBinReady = true;
+      this.renderView();
     });
     // Campeões que não existem neste patch voltam para o padrão.
     for (const k of ['A', 'B']) if (!champList[this.state[k].champ]) this.state[k].champ = DEFAULT_STATE[k].champ in champList ? DEFAULT_STATE[k].champ : Object.keys(champList)[0];

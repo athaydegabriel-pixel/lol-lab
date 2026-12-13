@@ -5,9 +5,13 @@
     "calcRanged: fórmula usada se o campeão for de longo alcance.",
     "expr: fórmula escrita à mão. Variáveis: lvl, rank, ap, ad, bonusAd, baseAd, hp, bonusHp, armor, mr, bonusArmor, bonusMr, lethality, stacks, runeStacks, meHpPct, tMaxHp, tCurHp, tMissHp, tHpPct, ranged. Funções: dv('Nome'), calc('Nome'), lerp(min,max) por nível, min, max, clamp.",
     "type: physical | magic | true | adaptive.   trigger: onhit (soma no ataque básico) | spellblade | proc | active.",
-    "hpBasis: max | current | missing (quando o valor é % da vida do alvo).   est: true marca o resultado como estimado."
+    "hpBasis: max | current | missing (quando o valor é % da vida do alvo).   est: true marca o resultado como estimado.",
+    "heals: curas. mode: vamp (expr = fração do dano causado no passo) | flat (expr = valor) | once (só a 1ª vez). trigger: {action:'id'} | {slot:'Q'} | {kind:'attack'}; sem trigger = qualquer passo que cause dano. Variáveis extras: meMaxHp, meCurHp, meMissHp.",
+    "settings.grievousItems: itens corta-cura. 'dealt' = aplica ao causar dano; 'attacked' = aplica em quem ataca o dono (Armadura de Espinhos)."
   ],
   "settings": {
+    "grievousAmount": 0.4,
+    "grievousItems": { "3033": "dealt", "3123": "dealt", "6609": "dealt", "3165": "dealt", "3916": "dealt", "3075": "attacked", "3076": "attacked" },
     "critBase": 1.75,
     "lethalityScales": false
   },
@@ -56,7 +60,9 @@
     "8439": { "label": "Pós-Choque", "procs": [{ "label": "Explosão", "calc": "DamageCalc", "type": "magic" }], "buffs": [{ "label": "Resistências", "effects": { "armor": "min(calc('ArmorBuff'), calc('MaxResistCalc'))", "mr": "min(calc('MagicResistBuff'), calc('MaxResistCalc'))" } }] },
     "8008": { "label": "Ritmo Fatal", "procs": [{ "label": "Nota (dano extra)", "calc": "NoteDamage", "type": "adaptive", "est": true }] },
     "8005": { "label": "Pressione o Ataque", "procs": [{ "label": "Explosão (3º golpe)", "expr": "lerp(dv('MinDamage'), dv('MaxDamage')) + dv('BonusADRatio') * bonusAd + dv('APRatio') * ap", "type": "adaptive", "est": true }] },
-    "8010": { "label": "Conquistador", "stats": { "adaptive": "lerp(dv('MinAdaptivePerStack'), dv('MaxAdaptivePerStack')) * min(runeStacks, dv('MaxStacks'))" } },
+    "8010": { "label": "Conquistador", "stats": { "adaptive": "lerp(dv('MinAdaptivePerStack'), dv('MaxAdaptivePerStack')) * min(runeStacks, dv('MaxStacks'))" },
+      "heals": [{ "label": "Cura com acúmulos máximos", "mode": "vamp", "expr": "runeStacks >= dv('MaxStacks') ? (ranged ? dv('RangedHealingPercent') : dv('HealingPercent')) : 0" }] },
+    "8139": { "label": "Gosto de Sangue", "heals": [{ "label": "Cura (1x a cada 20s)", "mode": "once", "expr": "calc('HealCalc')" }] },
     "8126": { "label": "Golpe Desleal", "procs": [{ "label": "Dano verdadeiro", "calc": "DamageCalc", "type": "true" }] },
     "8143": { "label": "Impacto Repentino", "procs": [{ "label": "Dano", "calc": "BaseDamage", "type": "true", "est": true }] },
     "8237": { "label": "Chamuscar", "procs": [{ "label": "Queimadura", "calc": "DamageCalc", "type": "adaptive", "est": true }] },
@@ -72,8 +78,12 @@
       "notes": "W (Eclipse) ligada: soma armadura e resistência mágica e reduz cada golpe recebido por um valor fixo (no máximo 50% do golpe).",
       "buffs": [{ "id": "leona-w", "slot": "W", "label": "W ativa — Eclipse (armadura, RM e redução fixa)", "effects": { "armor": "BonusArmorTooltip", "mr": "BonusMRTooltip", "flatReduction": "FlatDamageReduction", "flatReductionMaxPct": "FlatDamageReductionMax" } }]
     },
+    "Darius": {
+      "heals": [{ "label": "Cura do Q (por campeão atingido com a lâmina)", "slot": "Q", "trigger": { "slot": "Q" }, "mode": "flat", "expr": "dv('MissingHealPercent') * meMissHp", "est": true }]
+    },
     "Illaoi": {
-      "notes": "O Tentáculo da passiva usa a fórmula da Q (Tentacle Damage Total). A W tem dano mínimo, já considerado na ação 'W · dano real'.",
+      "notes": "O Tentáculo da passiva usa a fórmula da Q (Tentacle Damage Total). A W tem dano mínimo, já considerado na ação 'W · dano real'. Cada Tentáculo que acerta um campeão cura Illaoi em % da vida perdida.",
+      "heals": [{ "label": "Cura do Tentáculo (% da vida perdida)", "slot": "P", "trigger": { "action": "illaoi-tentaculo" }, "mode": "flat", "expr": "dv('MissingHPPercentHeal') * meMissHp" }],
       "actions": [
         { "id": "illaoi-tentaculo", "slot": "Q", "calc": "TentacleDamageTotal", "type": "physical", "label": "Passiva · Tentáculo (Esmagar)" },
         { "id": "illaoi-w-real", "slot": "W", "type": "physical", "label": "W · Lição Dura — dano real (com mínimo)", "expr": "max(dv('WMinDamage'), calc('HealthPercentTotal') * tMaxHp)" }

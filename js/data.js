@@ -48,6 +48,11 @@ export class Patch {
     try { return await getJSON(await this.cd('game/items.cdtb.bin.json')); } catch { return null; }
   }
   runes() { return getJSON(this.dd(`data/${LANG}/runesReforged.json`)); }
+  summoners() { return getJSON(this.dd(`data/${LANG}/summoner.json`)).then((j) => j.data); }
+  /** Arquivo "shared" do jogo: traz as fórmulas dos feitiços de invocador (grande, carregado em segundo plano). */
+  async sharedBin() {
+    try { return await getJSON(await this.cd('game/shared.cdtb.bin.json')); } catch { return null; }
+  }
   async perksBin() {
     try { return await getJSON(await this.cd('game/perks.cdtb.bin.json')); } catch { return null; }
   }

@@ -3,8 +3,9 @@ import { computeStats, evalCalc, statTable, addBonus, emptyBonus, resistMult, ef
 import { abilityCtx } from './champion.js';
 import { itemStats, itemEffects, runeBonus, runeEffects, evalExpr } from './gear.js';
 import { clamp } from './util.js';
+import { SUMMONER_FX, summonerValue } from './summoners.js';
 
-export const SOURCE_LABEL = { ability: 'Habilidade', attack: 'Ataque', item: 'Item', rune: 'Runa' };
+export const SOURCE_LABEL = { ability: 'Habilidade', attack: 'Ataque', item: 'Item', rune: 'Runa', summoner: 'Feitiço' };
 
 /** Recalcula tudo o que é derivado de um lado (atributos, ações, estados). */
 export function prepareSide(side, env) {
@@ -26,7 +27,21 @@ export function prepareSide(side, env) {
   const ie = itemEffects(env.registry, env.allItems, env.itemsBin, side.items);
   const re = runeEffects(side.runes, env.registry, env.perksBin, env.runeNames);
   const champReg = env.registry.champions[model.id] || {};
-  side.actions = [...model.actions, ...ie.actions, ...re.actions, ...(champReg.actions || []).map((a) => ({ ...a, kind: 'ability', fromRegistry: true }))];
+  // feitiços de invocador com efeito numérico viram ações do cenário
+  const sumActions = [];
+  for (const key of side.summoners || []) {
+    if (!SUMMONER_FX[key]) continue;
+    const v = summonerValue(key, side, env.sharedBin);
+    const name = env.summoners?.[key]?.name || key;
+    sumActions.push({ id: `sum:${key}`, kind: 'summoner', key, label: `Feitiço · ${name}`, type: v.kind === 'damage' ? 'true' : null, sum: v, est: v.est, note: v.note });
+  }
+  side.actions = [...model.actions, ...ie.actions, ...re.actions, ...(champReg.actions || []).map((a) => ({ ...a, kind: 'ability', fromRegistry: true })), ...sumActions];
+  side.heals = [
+    ...ie.heals, ...re.heals,
+    ...(champReg.heals || []).map((h) => ({ ...h, src: h.slot ? model.slots[h.slot]?.src : null, source: 'champion', label: `${model.name} — ${h.label}` })),
+  ];
+  const gw = env.registry.settings?.grievousItems || {};
+  side.grievousItem = side.items.map((id) => (id && gw[id] ? { id, name: env.allItems[id]?.name || id, when: gw[id] } : null)).find(Boolean) || null;
   side.buffs = [
     ...(champReg.buffs || []).map((b) => ({ ...b, id: `reg:${b.id || b.label}`, source: 'champion' })),
     ...model.autoBuffs.filter((ab) => !(champReg.buffs || []).some((rb2) => rb2.slot === ab.slot)),
@@ -38,9 +53,11 @@ export function prepareSide(side, env) {
 }
 
 /** Contexto para expressões do cadastro. */
-function exprCtx(src, side, target, rank, tState) {
+function exprCtx(src, side, target, rank, tState, mState) {
   const t = side.stats.total; const b = side.stats.base;
+  const meCur = mState ? mState.hp : t.hp * clamp(Number(side.startHpPct ?? 100), 1, 100) / 100;
   const vars = {
+    meMaxHp: t.hp, meCurHp: meCur, meMissHp: t.hp - meCur,
     lvl: side.level, rank, ap: t.ap, ad: t.ad, bonusAd: t.ad - b.ad, baseAd: b.ad, hp: t.hp, bonusHp: t.hp - b.hp,
     armor: t.armor, mr: t.mr, bonusArmor: t.armor - b.armor, bonusMr: t.mr - b.mr, lethality: t.lethality, stacks: side.stacks ?? 0,
     runeStacks: side.runeStacks ?? 0, meHpPct: clamp(Number(side.startHpPct ?? 100), 1, 100) / 100,
@@ -162,7 +179,15 @@ export function rawComponents(attacker, defender, action, state, opts = {}) {
       notes.push(`${(r.v * 100).toFixed(2)}% da vida ${basis === 'current' ? 'atual' : basis === 'missing' ? 'perdida' : 'máxima'} do alvo`);
     }
     if (action.typeGuessed) notes.push('tipo de dano estimado');
-    comps.push({ source: 'ability', label: action.label, type: action.type, raw: raw * critFactor(!!action.canCrit), est, note: notes.join('; ') });
+    comps.push({ source: 'ability', slot: action.slot, label: action.label, type: action.type, raw: raw * critFactor(!!action.canCrit), est, note: notes.join('; ') });
+    return comps;
+  }
+
+  if (action.kind === 'summoner') {
+    if (action.sum?.kind === 'damage') {
+      comps.push({ source: 'summoner', key: action.key, label: action.label, type: 'true', raw: action.sum.value, est: action.sum.est,
+        note: ['dano total dos 5s', action.sum.note].filter(Boolean).join('; ') });
+    }
     return comps;
   }
 
@@ -188,7 +213,7 @@ export function rawComponents(attacker, defender, action, state, opts = {}) {
       raw = r.v * hpOf(basis, defender, state);
       notes.push(`${(r.v * 100).toFixed(2)}% da vida ${basis === 'current' ? 'atual' : basis === 'missing' ? 'perdida' : 'máxima'} do alvo`);
     }
-    comps.push({ source: action.kind, label: action.label, type: resolveType(action.type, attacker), raw, est: r.est || action.est, note: notes.join('; ') });
+    comps.push({ source: action.kind, itemId: action.itemId, runeId: action.runeId, label: action.label, type: resolveType(action.type, attacker), raw, est: r.est || action.est, note: notes.join('; ') });
     return comps;
   }
   return comps;
@@ -215,6 +240,9 @@ export function applyComponent(attacker, defender, comp, state, opts = {}) {
     } catch { /* ignora amplificador inválido */ }
   }
   let dmg = comp.raw * mult * (1 + amp);
+  // Exaustão no atacante: reduz todo o dano que ele causa
+  const outMult = opts.outMult ?? 1;
+  if (outMult !== 1) { dmg *= outMult; ampNotes.push(`Exaustão -${Math.round((1 - outMult) * 100)}%`); }
   const afterRes = dmg;
   if (comp.type !== 'true' || opts.reduceTrue) dmg *= 1 - d.pctRed;
   let flat = 0;
@@ -230,7 +258,51 @@ export function applyComponent(attacker, defender, comp, state, opts = {}) {
 export function initialState(side) {
   const def = defenseOf(side);
   const maxHp = side.stats.total.hp;
-  return { hp: maxHp * clamp(Number(side.startHpPct ?? 100), 1, 100) / 100, shield: def.shield, def };
+  return { hp: maxHp * clamp(Number(side.startHpPct ?? 100), 1, 100) / 100, shield: def.shield, def, grievous: 0, grievousFrom: '', exhausted: 0, healed: 0, usedOnce: new Set() };
+}
+
+/** Feridas Dolorosas que um lado sofre (Incendiar, itens corta-cura do oponente). */
+function applyGrievous(stTarget, amount, from) {
+  if (amount > stTarget.grievous) { stTarget.grievous = amount; stTarget.grievousFrom = from; }
+}
+
+/**
+ * Curas do atacante depois de um passo: roubo de vida (ataques), vampirismo universal (todo dano),
+ * curas do cadastro (runas, itens, passivas) e o feitiço Curar. Tudo reduzido por Feridas Dolorosas e limitado à vida máxima.
+ */
+function healAfterStep(atk, def, action, comps, stA, stD, settings) {
+  const parts = [];
+  const t = atk.stats.total;
+  const dealt = comps.reduce((s, c) => s + c.final, 0);
+  const champDealt = dealt; // o alvo é sempre um campeão aqui
+  const attackDealt = action.kind === 'attack' ? dealt : 0;
+  if (t.lifesteal && attackDealt) parts.push({ label: `Roubo de Vida ${Math.round(t.lifesteal * 100)}%`, v: attackDealt * t.lifesteal });
+  if (t.omnivamp && champDealt) parts.push({ label: `Vampirismo Universal ${Math.round(t.omnivamp * 100)}%`, v: champDealt * t.omnivamp });
+  for (const h of atk.heals || []) {
+    const trig = h.trigger || {};
+    if (trig.action && trig.action !== action.id) continue;
+    if (trig.slot && trig.slot !== action.slot) continue;
+    if (trig.kind && trig.kind !== action.kind) continue;
+    if (!trig.action && !trig.slot && !trig.kind && !(champDealt > 0)) continue;
+    if (h.mode === 'once' && stA.usedOnce.has(h.label)) continue;
+    let v = 0;
+    try {
+      const ctx = exprCtx(h.src, atk, def, h.slot ? abilityCtx(atk, h.slot).rank : 1, stD, stA);
+      const x = evalExpr(h.expr, ctx);
+      v = h.mode === 'vamp' ? x * champDealt : x;
+    } catch (e) { parts.push({ label: `${h.label} (erro: ${e.message})`, v: 0, est: true }); continue; }
+    if (v > 0) { parts.push({ label: h.label, v, est: !!h.est }); if (h.mode === 'once') stA.usedOnce.add(h.label); }
+  }
+  if (action.kind === 'summoner' && action.sum?.kind === 'heal') parts.push({ label: action.label, v: action.sum.value, est: action.sum.est });
+  if (!parts.length) return null;
+  const gross = parts.reduce((s, p) => s + p.v, 0);
+  const cut = stA.grievous;
+  let net = gross * (1 - cut);
+  const room = atk.stats.total.hp - stA.hp;
+  const wasted = Math.max(0, net - room);
+  net = Math.min(net, room);
+  stA.hp += net; stA.healed += net;
+  return { parts, gross, cut, cutFrom: stA.grievousFrom, net, wasted, hpAfter: stA.hp, est: parts.some((p) => p.est) };
 }
 
 /** Roda a sequência de passos. */
@@ -239,25 +311,43 @@ export function simulate(sides, steps, settings) {
   const rows = [];
   for (const [i, step] of steps.entries()) {
     const atk = sides[step.actor]; const defKey = step.actor === 'A' ? 'B' : 'A'; const def = sides[defKey];
+    const stA = st[step.actor]; const stD = st[defKey];
     const action = atk.actions.find((a) => a.id === step.actionId);
     if (!action) { rows.push({ i, step, missing: true }); continue; }
     const reps = clamp(Number(step.reps || 1), 1, 50);
-    const comps = [];
+    const comps = []; const effects = [];
     for (let r = 0; r < reps; r++) {
-      for (const c of rawComponents(atk, def, { ...action, type: step.typeOverride || action.type }, st[defKey], { crit: step.crit, onHit: step.onHit })) {
-        comps.push(applyComponent(atk, def, c, st[defKey], { settings }));
+      for (const c of rawComponents(atk, def, { ...action, type: step.typeOverride || action.type }, stD, { crit: step.crit, onHit: step.onHit })) {
+        comps.push(applyComponent(atk, def, c, stD, { settings, outMult: 1 - stA.exhausted }));
       }
     }
-    rows.push({ i, step, action, actor: step.actor, target: defKey, comps,
-      total: comps.reduce((s, c) => s + c.final, 0), raw: comps.reduce((s, c) => s + c.raw, 0),
-      hpAfter: st[defKey].hp, shieldAfter: st[defKey].shield, maxHp: def.stats.total.hp });
+    const dealt = comps.reduce((s, c) => s + c.final, 0);
+    // efeitos que não são dano
+    if (action.kind === 'summoner') {
+      const s = action.sum;
+      if (s.kind === 'shield') { stA.shield += s.value; effects.push(`+${Math.round(s.value)} de escudo em ${atk.model.name}`); }
+      if (s.kind === 'exhaust') { stD.exhausted = s.value; effects.push(`${def.model.name} causa ${Math.round(s.value * 100)}% menos dano nos próximos passos (dura 3s)`); }
+      if (s.kind === 'damage' && s.grievous) { applyGrievous(stD, s.grievous, action.label); effects.push(`Feridas Dolorosas ${Math.round(s.grievous * 100)}% em ${def.model.name}`); }
+    }
+    const gwAmt = settings?.grievousAmount ?? 0.4;
+    if (atk.grievousItem && atk.grievousItem.when === 'dealt' && dealt > 0 && stD.grievous < gwAmt) {
+      applyGrievous(stD, gwAmt, atk.grievousItem.name); effects.push(`Feridas Dolorosas ${Math.round(gwAmt * 100)}% em ${def.model.name} (${atk.grievousItem.name})`);
+    }
+    if (def.grievousItem && def.grievousItem.when === 'attacked' && action.kind === 'attack' && stA.grievous < gwAmt) {
+      applyGrievous(stA, gwAmt, def.grievousItem.name); effects.push(`Feridas Dolorosas ${Math.round(gwAmt * 100)}% em ${atk.model.name} (${def.grievousItem.name} ao ser atacado)`);
+    }
+    const heal = healAfterStep(atk, def, action, comps, stA, stD, settings);
+    rows.push({ i, step, action, actor: step.actor, target: defKey, comps, effects, heal,
+      total: dealt, raw: comps.reduce((s, c) => s + c.raw, 0),
+      hpAfter: stD.hp, shieldAfter: stD.shield, maxHp: def.stats.total.hp,
+      actorHp: stA.hp, actorShield: stA.shield, actorMaxHp: atk.stats.total.hp });
   }
   return { rows, end: st };
 }
 
 /** Visão geral: cada ação de `atk` aplicada uma vez em `def` com vida cheia. */
 export function overview(atk, def, settings, critMode = 'exp') {
-  return atk.actions.map((a) => {
+  return atk.actions.filter((a) => a.kind !== 'summoner' || a.sum?.kind === 'damage').map((a) => {
     const state = initialState(def);
     const comps = rawComponents(atk, def, a, state, { crit: critMode, onHit: true }).map((c) => applyComponent(atk, def, c, state, { settings }));
     const byType = { physical: 0, magic: 0, true: 0 };

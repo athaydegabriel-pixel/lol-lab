@@ -3,6 +3,8 @@
 Site estático para estudar dano no League of Legends, **patch a patch**:
 
 - **Painel 1 contra 1**: escolha os dois campeões, nível, ranks das habilidades, 6 itens, árvore de runas e fragmentos de cada lado.
+- **Rota e feitiços**: a rota define o nível máximo (Topo chega ao 20 a partir do patch 16.1, pela missão de rota) e o 7º espaço de item do Atirador. Barreira, Curar, Incendiar e Exaustão entram no cenário com os valores do arquivo do jogo de cada patch.
+- **Curas**: Roubo de Vida (ataques), Vampirismo Universal, Conquistador, Gosto de Sangue, curas de passivas cadastradas (Illaoi, Darius) e o feitiço Curar, com Feridas Dolorosas (Incendiar e itens corta-cura) e limite na vida máxima.
 - **Estados e defesa**: liga/desliga efeitos como a W da Leona (armadura, RM e redução fixa por golpe), escudos de itens e runas, ou ajustes manuais.
 - **Cenário**: monte uma sequência de golpes dos dois lados (ex.: Illaoi usa W na Leona com W ativa, ataca, e o Tentáculo bate em seguida) e veja, passo a passo, o dano bruto, a resistência efetiva, as reduções, o escudo consumido e a vida restante.
 - **Visão geral**: todas as habilidades, itens e runas de cada lado contra o outro, separados por fonte (habilidade, item, runa) e tipo (físico, mágico, verdadeiro).

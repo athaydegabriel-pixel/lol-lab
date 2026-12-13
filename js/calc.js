@@ -206,7 +206,8 @@ export function addBonus(a, b, mult = 1) {
  */
 export function computeStats(model, level, bonus, opts = {}) {
   const s = model.stats || model.dd.stats;
-  const L = clamp(level, 1, 18);
+  // Até o nível 18 a curva é a oficial; 19 e 20 (missão do topo, 2026) seguem a mesma curva (estimado).
+  const L = clamp(level, 1, 20);
   const base = {
     hp: growth(s.hp, s.hpperlevel, L),
     mana: growth(s.mp, s.mpperlevel, L),

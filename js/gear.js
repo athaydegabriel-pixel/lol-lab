@@ -90,7 +90,7 @@ export function itemSource(itemsBin, id) {
 
 /** Ações (danos) e estados (escudo etc.) que um item dá, segundo o cadastro. */
 export function itemEffects(registry, items, itemsBin, ids) {
-  const actions = []; const buffs = []; const passives = [];
+  const actions = []; const buffs = []; const passives = []; const heals = [];
   ids.forEach((id, slotIndex) => {
     if (!id) return;
     const reg = registry.items[id];
@@ -108,8 +108,9 @@ export function itemEffects(registry, items, itemsBin, ids) {
       buffs.push({ id: `item:${id}:${b.label}`, label: `${it.name} — ${b.label}`, effects: b.effects || {}, src, est: !!b.est, source: 'item' });
     }
     if (reg.amp) passives.push({ id: `item:${id}`, label: it.name, amp: reg.amp, src });
+    for (const h of reg.heals || []) heals.push({ ...h, label: `${it.name} — ${h.label}`, src, source: 'item' });
   });
-  return { actions, buffs, passives };
+  return { actions, buffs, passives, heals };
 }
 
 /* ---------------------------- runas ---------------------------- */
@@ -202,7 +203,7 @@ export function selectedPerks(sel) {
 
 /** Ações (danos) e estados das runas escolhidas, segundo o cadastro. */
 export function runeEffects(sel, registry, perksBin, runeNames) {
-  const actions = []; const buffs = []; const passives = [];
+  const actions = []; const buffs = []; const passives = []; const heals = [];
   for (const id of selectedPerks(sel)) {
     const reg = registry.runes[id];
     if (!reg) continue;
@@ -214,8 +215,9 @@ export function runeEffects(sel, registry, perksBin, runeNames) {
     }
     for (const bf of reg.buffs || []) buffs.push({ id: `rune:${id}:${bf.label}`, label: `${name} — ${bf.label}`, effects: bf.effects || {}, src, est: !!bf.est, source: 'rune' });
     if (reg.amp) passives.push({ id: `rune:${id}`, label: name, amp: reg.amp, src });
+    for (const h of reg.heals || []) heals.push({ ...h, label: `${name} — ${h.label}`, src, source: 'rune' });
   }
-  return { actions, buffs, passives };
+  return { actions, buffs, passives, heals };
 }
 
 /* ---------------------------- expressões do cadastro ---------------------------- */
