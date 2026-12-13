@@ -62,6 +62,7 @@ class App {
       loadRegistry(patch.short), patch.championList(), patch.items(), patch.runes(), patch.perksBin(), patch.perkStyles(),
       patch.summoners().catch(() => ({})),
     ]);
+    this.lanes ||= await fetch('data/lanes.json').then((r) => r.json()).then((j) => j.lanes).catch(() => ({}));
     const runeNames = {};
     for (const t of trees) for (const s of t.slots) for (const r of s.runes) runeNames[r.id] = r.name;
     this.env = {
@@ -70,6 +71,7 @@ class App {
       summoners: Object.fromEntries(Object.entries(summoners).filter(([, s]) => (s.modes || []).includes('CLASSIC'))),
       sharedBin: null, sharedBinReady: false,
       season: Number(ver.split('.')[0]),
+      lanes: this.lanes,
     };
     // Os dados internos dos itens são grandes (~16 MB): carregam em segundo plano.
     const env = this.env;

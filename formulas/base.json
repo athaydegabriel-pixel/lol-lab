@@ -674,7 +674,7 @@
       ]
     },
     "Illaoi": {
-      "notes": "O Tentáculo da passiva usa a fórmula da Q (Tentacle Damage Total). A W tem dano mínimo, já considerado na ação 'W · dano real'. Cada Tentáculo que acerta um campeão (ou o espírito) cura Illaoi em % da vida perdida. Use 'E · Teste de Espírito' na sequência para arrancar o espírito; nos golpes seguintes, clique no alvo para golpear o espírito.",
+      "notes": "O Tentáculo da passiva usa a fórmula de dano do tentáculo da Q. A W tem dano mínimo, já considerado na ação 'W · dano real'. Cada Tentáculo que acerta um campeão (ou o espírito) cura Illaoi em % da vida perdida. Use 'E · Teste de Espírito' na sequência para arrancar o espírito; nos golpes seguintes, clique no alvo para golpear o espírito: ele recebe o dano normal e transmite uma % do dano bruto para o campeão (o eco ainda sofre armadura/RM e reduções).",
       "interactions": {
         "spirit": {
           "slot": "E",

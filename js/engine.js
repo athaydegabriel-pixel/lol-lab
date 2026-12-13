@@ -249,14 +249,15 @@ export function applyComponent(attacker, defender, comp, state, opts = {}) {
       if (v) { amp += v; ampNotes.push(`${p.label} +${(v * 100).toFixed(1)}%`); }
     } catch { /* ignora amplificador inválido */ }
   }
-  let dmg = comp.raw * mult * (1 + amp);
+  // redução fixa por golpe (ex.: W da Leona): é PRÉ-mitigação, limitada a uma % do golpe; não vale para dano verdadeiro
+  let flat = 0;
+  if (d.flatRed && comp.type !== 'true' && comp.raw > 0) flat = Math.min(d.flatRed, comp.raw * d.flatRedMaxPct);
+  let dmg = (comp.raw - flat) * mult * (1 + amp);
   // Exaustão no atacante: reduz todo o dano que ele causa
   const outMult = opts.outMult ?? 1;
   if (outMult !== 1) { dmg *= outMult; ampNotes.push(`Exaustão -${Math.round((1 - outMult) * 100)}%`); }
   const afterRes = dmg;
   if (comp.type !== 'true' || opts.reduceTrue) dmg *= 1 - d.pctRed;
-  let flat = 0;
-  if (d.flatRed && comp.type !== 'true' && dmg > 0) { flat = Math.min(d.flatRed, dmg * d.flatRedMaxPct); dmg -= flat; }
   const absorbed = Math.min(state.shield, dmg);
   state.shield -= absorbed;
   const toHp = dmg - absorbed;
@@ -362,15 +363,16 @@ export function simulate(sides, steps, settings, resolve = null) {
     for (let r = 0; r < reps; r++) {
       for (const c of rawComponents(atk, def, { ...action, type: step.typeOverride || action.type }, stD, { crit: step.crit, onHit: step.onHit })) {
         if (sp && sp.hp > 0) {
-          // Teste de Espírito: o golpe acerta o espírito (mesmas defesas do campeão, sem o escudo dele).
-          const ss = { ...stD, hp: sp.hp, shield: 0 };
+          // Teste de Espírito: o golpe acerta o espírito.
+          // o espírito nasce com a vida atual, a armadura e a RM do alvo; não recebe escudos nem as reduções de dano dele
+          const ss = { ...stD, hp: sp.hp, shield: 0, def: { ...stD.def, shield: 0, pctRed: 0, flatRed: 0 } };
           const onSpirit = applyComponent(atk, def, c, ss, { settings, outMult: 1 - stA.exhausted });
-          // eco = dano antes da mitigação × % do Teste de Espírito, limitado à vida restante do espírito; vira dano verdadeiro no campeão
           const echoRaw = Math.min(c.raw * sp.pct, sp.hp);
           sp.hp = Math.max(0, sp.hp - onSpirit.final);
           spiritComps.push(onSpirit);
-          const echo = { ...c, type: 'true', raw: echoRaw, label: `${c.label} — eco no campeão`,
-            note: `${Math.round(c.raw)} de dano bruto no espírito × ${(sp.pct * 100).toFixed(1)}% = dano verdadeiro (só escudo e reduções o diminuem)`, est: c.est || sp.est };
+          // eco: % do dano ANTES da mitigação, limitado à vida do espírito; depois sofre armadura/RM, reduções e escudo do campeão
+          const echo = { ...c, raw: echoRaw, label: `${c.label} — eco no campeão`,
+            note: `${Math.round(c.raw)} de dano bruto × ${(sp.pct * 100).toFixed(1)}% de transmissão = ${Math.round(echoRaw)} bruto, que ainda passa pelas defesas de ${def.model.name}`, est: c.est || sp.est };
           comps.push(applyComponent(atk, def, echo, stD, { settings, outMult: 1 - stA.exhausted }));
         } else {
           comps.push(applyComponent(atk, def, c, stD, { settings, outMult: 1 - stA.exhausted }));
@@ -391,7 +393,7 @@ export function simulate(sides, steps, settings, resolve = null) {
       const info = atk.spiritInfo;
       if (info) {
         flags.spirit[step.actor] = { hp: stD.hp, max: stD.hp, pct: info.pct, est: info.est };
-        effects.push(`Espírito de ${def.model.name} arrancado (${Math.round(stD.hp)} de vida, dura 7s): nos próximos golpes, clique no alvo para golpear o espírito. Eco: ${(info.pct * 100).toFixed(1)}% do dano bruto.`);
+        effects.push(`Espírito de ${def.model.name} arrancado (${Math.round(stD.hp)} de vida, dura 7s): nos próximos golpes, clique no alvo para golpear o espírito. Transmissão: ${(info.pct * 100).toFixed(1)}% do dano bruto, que ainda passa pelas defesas do campeão.`);
       } else effects.push('Aprenda a E (rank 1 ou mais) para arrancar o espírito.');
     }
     if (action.trigger === 'steal') {

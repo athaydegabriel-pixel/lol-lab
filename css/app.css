@@ -418,3 +418,90 @@ summary { cursor: pointer; color: var(--gold); font-weight: 600; }
 .upd-pick { gap: 1rem; } .upd-pick select { min-width: 9rem; }
 .res-part.spirit .res-hp.sm small { display: none; }
 .res-part.spirit .res-hp.sm { width: 110px; }
+
+/* ===== fichas técnicas (estilo wiki) ===== */
+.facts { display: flex; flex-wrap: wrap; gap: .3rem .5rem; margin: .4rem 0; }
+.fact { display: inline-flex; align-items: center; gap: .3rem; background: #0d151d; border: 1px solid var(--line); border-radius: 6px; padding: .15rem .45rem; font-size: .8rem; }
+.fact .fl { color: var(--muted); }
+.fact b { color: #f0e6d2; font-weight: 600; }
+.mini-abil { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; padding: .35rem 0; border-bottom: 1px solid var(--line); }
+.mini-abil > img { width: 30px; height: 30px; border-radius: 5px; border: 1px solid #3a4a5a; }
+.mini-abil .facts { flex-basis: 100%; margin: .1rem 0 0; }
+.abil.aa { border-color: #5b4a2a; }
+.abil.aa img { padding: 9px; background: radial-gradient(circle, #1d2a38, #0b1016); }
+
+/* ===== barra fixa com itens, runas e feitiços ===== */
+.head-gear { flex-basis: 100%; display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; padding-top: .35rem; border-top: 1px solid var(--line); }
+.head-gear .items { display: flex; gap: .25rem; }
+.head-gear .item-slot { position: relative; }
+.head-gear .item-btn { width: 36px; height: 36px; }
+.head-gear .item-x { width: 16px; height: 16px; font-size: .7rem; }
+.head-gear .rune-btn { height: 40px; padding: .1rem .35rem; gap: .25rem; }
+.head-gear .rune-btn .ks { width: 34px; height: 34px; }
+.head-gear .rune-btn .sec { width: 18px; height: 18px; }
+.head-gear .rune-btn .rb-side { flex-direction: row; gap: .2rem; }
+.head-gear .mini-shards img { width: 12px; height: 12px; }
+.head-gear .sums { display: flex; gap: .25rem; }
+.head-gear .sum-btn { width: 36px; height: 36px; }
+.rune-editor-card { margin-bottom: .7rem; }
+.rune-editor-card.A { border-left: 3px solid var(--blue); } .rune-editor-card.B { border-left: 3px solid var(--red); }
+
+/* ===== subpáginas do Counter ===== */
+.subtabs { display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; margin: 0 0 .7rem; border-bottom: 1px solid var(--line); padding-bottom: .4rem; }
+.subtabs > button { background: transparent; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: .35rem .8rem; color: var(--muted); font-weight: 600; letter-spacing: .02em; }
+.subtabs > button.on { color: #f0e6d2; border-bottom-color: var(--gold); }
+.subtabs > button:hover { color: #f0e6d2; }
+.cond-chips { margin-left: auto; display: flex; gap: .3rem; align-items: center; flex-wrap: wrap; font-size: .78rem; }
+.cchip { border: 1px solid var(--line); border-radius: 999px; padding: .05rem .5rem; background: #0d151d; }
+.cchip.A { border-color: var(--blue); } .cchip.B { border-color: var(--red); }
+.lvl-card .row { gap: .6rem; }
+.lvl-card.A { border-left: 3px solid var(--blue); } .lvl-card.B { border-left: 3px solid var(--red); }
+.lvl-card .ranks { display: flex; gap: .7rem; flex-wrap: wrap; margin-top: .5rem; }
+.rank-pick { display: flex; align-items: center; gap: .3rem; }
+.rank-pick > img { width: 30px; height: 30px; border-radius: 5px; border: 1px solid #3a4a5a; }
+.rank-dots { display: flex; gap: 2px; }
+.rank-dots button { width: 22px; height: 22px; padding: 0; font-size: .72rem; border-radius: 4px; background: #0d151d; color: var(--muted); }
+.rank-dots button.on { background: var(--gold); color: #1a1408; border-color: var(--gold); font-weight: 700; }
+.presets { display: flex; gap: .5rem; align-items: stretch; flex-wrap: wrap; margin: .5rem 0; }
+.presets > .muted { align-self: center; min-width: 9rem; }
+.preset { display: flex; flex-direction: column; gap: .25rem; align-items: flex-start; text-align: left; min-width: 13rem; background: linear-gradient(180deg, #131e29, #0d151d); }
+.presets.A .preset { border-left: 3px solid var(--blue); } .presets.B .preset { border-left: 3px solid var(--red); }
+.preset > span:not(.pv) { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; }
+.preset img { width: 22px; height: 22px; border-radius: 4px; }
+.preset small { color: var(--muted); font-size: .68rem; margin-right: 2px; }
+.preset .pv { color: #f0e6d2; font-weight: 700; }
+
+/* ===== condições do teste ===== */
+.cond-intro p { margin: 0; color: #cfd8e3; }
+.cond.A { border-left: 3px solid var(--blue); } .cond.B { border-left: 3px solid var(--red); }
+.cond h4 { margin-top: .8rem; }
+.cond-hp { display: flex; flex-direction: column; gap: .3rem; }
+.cond-hp input[type=range] { width: 100%; }
+.buff-cards { display: grid; gap: .4rem; }
+.buff-card { display: flex; align-items: center; gap: .6rem; text-align: left; padding: .45rem .6rem; background: #0d151d; }
+.buff-card > img, .buff-card .buff-ic { width: 34px; height: 34px; border-radius: 6px; flex: none; display: grid; place-items: center; border: 1px solid #3a4a5a; }
+.buff-card > span:nth-child(2) { flex: 1; }
+.buff-card.on { border-color: var(--gold); background: linear-gradient(90deg, rgba(200,165,90,.14), #0d151d); }
+.switch { width: 34px; height: 18px; border-radius: 999px; background: #2a3846; position: relative; flex: none; }
+.switch::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #8b9bab; transition: left .12s; }
+.switch.on { background: var(--gold); } .switch.on::after { left: 18px; background: #1a1408; }
+.man { display: flex; align-items: center; gap: .3rem; }
+.man input { width: 5.5rem; }
+.def-now { margin-top: .7rem; padding: .4rem .6rem; border-radius: 6px; background: #0d151d; border: 1px solid var(--line); }
+
+/* ===== seletores grandes ===== */
+.picker.big { width: min(1100px, 100%); max-height: 90vh; }
+.ps-body { display: flex; gap: .6rem; padding: .6rem; overflow: hidden; min-height: 0; flex: 1; }
+.ps-main { flex: 1; display: flex; flex-direction: column; gap: .5rem; min-height: 0; overflow: hidden; padding: .6rem; }
+.ps-body .ps-main { padding: 0; }
+.ps-body .shop-stats { position: static; overflow-y: auto; overflow-x: hidden; flex: none; }
+.ps-list { overflow: auto; flex: 1; }
+.ps-sec h4 { margin: .5rem 0 .3rem; color: var(--gold); }
+.ps-grid { display: flex; flex-wrap: wrap; gap: .3rem; }
+.ps-grid.champs { overflow: auto; flex: 1; gap: .5rem; }
+.ps-info { min-height: 3.2em; font-size: .82rem; border-top: 1px solid var(--line); padding-top: .4rem; }
+.cs-lanes { display: flex; gap: 2px; min-height: 14px; }
+.cs-lanes img { width: 14px !important; height: 14px !important; border: none !important; opacity: .8; }
+.class-btn.lane { flex: 0 0 40px; }
+.sep-v { width: 1px; align-self: stretch; background: var(--line); margin: 0 .3rem; }
+@media (max-width: 900px) { .counter-bar { position: static; } }

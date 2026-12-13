@@ -1,10 +1,14 @@
 // Enciclopédia: campeões (com valores por rank e dados internos), itens e runas do patch escolhido.
+import { abilityFactsHTML, attackFactsHTML, resourcePT } from './info.js';
+const AA_MELEE_ICON = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/lol/gameplay/meleeactive.png';
+const AA_RANGED_ICON = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/lol/gameplay/rangedactive.png';
 import { $, $$, esc, fmt, pct, gameText, DAMAGE_TYPES, ROLE_PT, ITEM_TAG_PT, tPT } from './util.js';
 import { SLOTS, renderTooltip, prettyCalc } from './champion.js';
 import { evalCalc, dataValues, growth, STAT_LABELS } from './calc.js';
 import { prepareSide } from './engine.js';
 import { openPicker } from './picker.js';
-import { STAT_ICON, DMG_ICON, ONHIT_ICON, CLASS_ICON, CLASS_PT, runeBackground, ico } from './icons.js';
+import { STAT_ICON, DMG_ICON, ONHIT_ICON, CLASS_ICON, CLASS_PT, runeBackground, ico, laneIcon } from './icons.js';
+const LANES_PT = [['top', 'Topo'], ['jungle', 'Selva'], ['mid', 'Meio'], ['bot', 'Atirador'], ['support', 'Suporte']];
 import { stripTags } from './util.js';
 
 const SORT_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="6" fill="#0b1016"/><path d="M10 7v18M6 21l4 4 4-4M22 25V7M18 11l4-4 4 4" stroke="#c8aa6e" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>');
@@ -44,6 +48,7 @@ export class ChampionsView {
           <button class="sort-btn" data-sort title="Ordenar por: ${esc(CHAMP_SORTS.find((s) => s.id === this.sort).label)}">⇅</button>
         </div>
         <div class="class-row">${Object.keys(CLASS_ICON).map((c) => `<button class="class-btn ${this.role === c ? 'on' : ''}" data-role="${c}" title="${CLASS_PT[c]}"><img src="${CLASS_ICON[c]}" alt="${CLASS_PT[c]}"></button>`).join('')}</div>
+        <div class="class-row">${LANES_PT.map(([id, l]) => `<button class="class-btn lane ${this.lane === id ? 'on' : ''}" data-lane-f="${id}" title="Rota recomendada: ${l}"><img src="${laneIcon(id)}" alt="${l}"></button>`).join('')}</div>
         <div class="champ-grid" data-grid></div>
         <div class="muted small-note" data-count></div>
       </aside>
@@ -53,9 +58,11 @@ export class ChampionsView {
     const draw = () => {
       const list = Object.values(env.champList).sort(CHAMP_SORTS.find((s) => s.id === this.sort).fn);
       const q = this.filter.toLowerCase();
-      const shown = list.filter((c) => (!q || c.name.toLowerCase().includes(q)) && (!this.role || c.tags.includes(this.role)));
+      const lanes = env.lanes || {};
+      const shown = list.filter((c) => (!q || c.name.toLowerCase().includes(q)) && (!this.role || c.tags.includes(this.role)) && (!this.lane || (lanes[c.id] || []).includes(this.lane)));
       grid.innerHTML = shown.map((c) => `<button class="cs-champ ${c.id === this.selected ? 'on' : ''}" data-id="${esc(c.id)}" title="${esc(c.name)} — ${esc(c.title)}">
-        <img loading="lazy" src="${env.patch.img.champ(c.image.full)}" alt=""><span>${esc(c.name)}</span></button>`).join('') || '<div class="empty">Nenhum campeão.</div>';
+        <img loading="lazy" src="${env.patch.img.champ(c.image.full)}" alt=""><span>${esc(c.name)}</span>
+        <span class="cs-lanes">${(lanes[c.id] || []).map((l) => `<img src="${laneIcon(l)}" alt="">`).join('')}</span></button>`).join('') || '<div class="empty">Nenhum campeão.</div>';
       $('[data-count]', this.root).textContent = `${shown.length} de ${list.length} campeões · patch ${env.patch.ver}`;
       $$('.cs-champ', grid).forEach((el) => el.addEventListener('click', () => {
         this.selected = el.dataset.id;
@@ -65,6 +72,11 @@ export class ChampionsView {
     };
     draw();
     $('[data-f]', this.root).addEventListener('input', (e) => { this.filter = e.target.value; draw(); });
+    $$('[data-lane-f]', this.root).forEach((b) => b.addEventListener('click', () => {
+      this.lane = this.lane === b.dataset.laneF ? '' : b.dataset.laneF;
+      $$('[data-lane-f]', this.root).forEach((x) => x.classList.toggle('on', x.dataset.laneF === this.lane));
+      draw();
+    }));
     $$('[data-role]', this.root).forEach((b) => b.addEventListener('click', () => {
       this.role = this.role === b.dataset.role ? '' : b.dataset.role;
       $$('[data-role]', this.root).forEach((x) => x.classList.toggle('on', x.dataset.role === this.role));
@@ -91,11 +103,13 @@ export class ChampionsView {
       <tr><th>Atributo</th><th>Nível 1</th><th>Por nível</th><th>Nível 18</th></tr>
       ${statLine('Vida', s.hp, s.hpperlevel)}${statLine('Mana / recurso', s.mp, s.mpperlevel)}${statLine('Dano de Ataque', s.attackdamage, s.attackdamageperlevel)}
       ${statLine('Armadura', s.armor, s.armorperlevel)}${statLine('Resistência Mágica', s.spellblock, s.spellblockperlevel)}
-      ${statLine('Regen. de Vida (5s)', s.hpregen, s.hpregenperlevel)}
-      <tr><td>Velocidade de Ataque</td><td>${fmt(s.attackspeed, 3)}</td><td>+${fmt(s.attackspeedperlevel, 2)}%</td><td>razão ${fmt(model.asRatio ?? s.attackspeed, 3)}</td></tr>
-      <tr><td>Velocidade de Movimento</td><td>${s.movespeed}</td><td></td><td></td></tr>
-      <tr><td>Alcance</td><td>${s.attackrange}</td><td></td><td></td></tr>
-    </table>`;
+      ${statLine('Regen. de Vida (5s)', s.hpregen, s.hpregenperlevel)}${s.mpregen ? statLine(`Regen. de ${resourcePT(model.dd.partype)} (5s)`, s.mpregen, s.mpregenperlevel) : ''}
+      <tr><td>Velocidade de Ataque</td><td>${fmt(s.attackspeed, 3)}</td><td>+${fmt(s.attackspeedperlevel, 2)}%</td><td>${fmt((model.asRatio ?? s.attackspeed) * growth(0, s.attackspeedperlevel / 100, 18) + s.attackspeed, 3)}</td></tr>
+      <tr><td>Velocidade de Movimento</td><td>${s.movespeed}</td><td></td><td>${s.movespeed}</td></tr>
+      <tr><td>Alcance do ataque</td><td>${s.attackrange}</td><td></td><td>${s.attackrange}</td></tr>
+    </table>
+    <h4 style="margin-top:.6rem"><img class="gi" src="${model.isRanged ? AA_RANGED_ICON : AA_MELEE_ICON}" alt=""> Ataque básico</h4>
+    ${attackFactsHTML(model)}`;
 
     const slots = SLOTS.map((slot) => {
       const sl = model.slots[slot];
@@ -121,21 +135,20 @@ export class ChampionsView {
       return `<div class="spell"><img src="${sl.icon}" alt=""><div>
         <b>${slot === 'P' ? 'Passiva' : slot} — ${esc(sl.name)}</b>
         <div>${gameText(renderTooltip(model, slot, side18))}</div>
-        ${sl.cooldown ? `<div class="meta">Recarga: ${sl.cooldown.join(' / ')}s ${sl.cost?.some(Boolean) ? `· Custo: ${sl.cost.join(' / ')}` : ''} · Alcance: ${(sl.range || []).join(' / ')}</div>` : ''}
+        ${abilityFactsHTML(sl, model)}
         ${valueRows ? `<h4 style="margin-top:.5rem">Dano base por rank (sem escalonamentos)</h4>
           <div class="scroll"><table class="result"><tr><th>Componente</th>${rankCols.map((r) => `<th class="num">${slot === 'P' ? 'base' : 'rank ' + r}</th>`).join('')}</tr>${valueRows}</table></div>` : ''}
-        ${sl.rec ? `<details style="margin-top:.4rem"><summary>Dados internos (passiva oculta, valores que não aparecem no texto)</summary>
+        ${sl.rec ? `<details style="margin-top:.4rem"><summary>Valores internos do jogo (o que não aparece no texto oficial)</summary>
           ${dvRows ? `<div class="scroll"><table class="result"><tr><th>Valor</th>${(slot === 'P' ? [1] : rankCols).map((r) => `<th class="num">${slot === 'P' ? '' : 'rank ' + r}</th>`).join('')}</tr>${dvRows}</table></div>` : '<p class="muted">Sem valores nomeados.</p>'}
           <p class="muted">Fórmulas: ${calcNames.map(ptName).join(', ') || 'nenhuma'}</p>
           <p class="muted small-note">Passe o mouse num nome para ver o original do jogo.</p>
-          <dl class="kv">${sl.extra?.castTime != null ? `<dt>Tempo de conjuração</dt><dd>${fmt(sl.extra.castTime, 3)}s</dd>` : ''}${sl.extra?.missileSpeed ? `<dt>Velocidade do projétil</dt><dd>${fmt(sl.extra.missileSpeed)}</dd>` : ''}</dl>
         </details>` : '<p class="muted">Sem dados do CommunityDragon para esta habilidade neste patch.</p>'}
       </div></div>`;
     }).join('');
 
     box.innerHTML = `<div class="card">
       <div class="row"><img src="${env.patch.img.champ(model.dd.image.full)}" style="width:72px;height:72px;border-radius:8px" alt="">
-        <div><h2>${esc(model.name)}</h2><div class="muted">${esc(model.title)} · ${model.dd.tags.map((t) => `${CLASS_ICON[t] ? `<img class="gi" src="${CLASS_ICON[t]}" alt="">` : ''} ${tPT(ROLE_PT, t)}`).join(', ')} · ${model.isRanged ? 'longo alcance' : 'corpo a corpo'} · recurso: ${esc(model.dd.partype)}</div>
+        <div><h2>${esc(model.name)}</h2><div class="muted">${esc(model.title)} · ${model.dd.tags.map((t) => `${CLASS_ICON[t] ? `<img class="gi" src="${CLASS_ICON[t]}" alt="">` : ''} ${tPT(ROLE_PT, t)}`).join(', ')} · ${model.isRanged ? 'longo alcance' : 'corpo a corpo'}${(env.lanes?.[model.id] || []).length ? ` · rotas: ${env.lanes[model.id].map((l) => `<img class="gi" src="${laneIcon(l)}" alt="" title="${LANES_PT.find((x) => x[0] === l)?.[1]}"> ${LANES_PT.find((x) => x[0] === l)?.[1]}`).join(', ')}` : ''} · recurso: ${esc(resourcePT(model.dd.partype))}</div>
         <button class="small" data-to-panel="A">Usar como meu campeão</button> <button class="small" data-to-panel="B">Usar como inimigo</button></div></div>
       <hr class="sep">
       <div class="champ-info"><div>${stats}</div><div><p class="muted">${esc(model.dd.lore || model.dd.blurb || '')}</p>
@@ -191,30 +204,37 @@ const ITEM_SORTS = [
   { id: 'name', label: 'Nome (A–Z)', fn: (a, b) => a[1].name.localeCompare(b[1].name, 'pt') },
 ];
 
+/** Itens da loja do Summoner's Rift, incluindo botas, sentinelas e consumíveis. */
+export function shopItemsOf(env) {
+  const out = {};
+  for (const [id, it] of Object.entries(env.rawItems || env.allItems)) {
+    if (!it.maps?.['11'] || !it.gold?.purchasable || it.requiredChampion || it.requiredAlly || Number(id) >= 100000 || it.inStore === false) continue;
+    out[id] = it;
+  }
+  return out;
+}
+/** Categoria da loja: lendário, épico, básico, inicial, botas, outros. */
+export function itemCategory(it, items) {
+  const tags = it.tags || [];
+  if (tags.includes('Boots')) return 'boots';
+  if (tags.includes('Consumable') || tags.includes('Trinket') || (tags.includes('Vision') && it.gold.total <= 100)) return 'other';
+  const hasFrom = (it.from || []).some((x) => items[x]); const hasInto = (it.into || []).some((x) => items[x]);
+  if (!hasFrom && !hasInto && it.gold.total <= 500) return 'starter';
+  if (/<rarityMythic>/i.test(it.description || '') && !hasInto) return 'mythic';
+  if (!hasFrom) return 'basic';
+  if (hasInto) return 'epic';
+  return 'legendary';
+}
+export const SHOP_SECTIONS = [
+  ['mythic', 'Míticos'], ['legendary', 'Lendários'], ['epic', 'Épicos'], ['basic', 'Básicos'], ['starter', 'Iniciais'], ['boots', 'Botas'], ['other', 'Sentinelas, consumíveis e outros'],
+];
+export { SHOP_STATS, itemClasses };
+
 export class ItemsView {
   constructor(root, app) { this.root = root; this.app = app; this.filter = ''; this.stats = new Set(); this.cls = ''; this.sort = 'price'; this.open = null; }
 
-  /** Itens da loja do Summoner's Rift, incluindo botas, sentinelas e consumíveis. */
-  shopItems() {
-    const env = this.app.env; const out = {};
-    for (const [id, it] of Object.entries(env.rawItems || env.allItems)) {
-      if (!it.maps?.['11'] || !it.gold?.purchasable || it.requiredChampion || it.requiredAlly || Number(id) >= 100000 || it.inStore === false) continue;
-      out[id] = it;
-    }
-    return out;
-  }
-
-  category(id, it, items) {
-    const tags = it.tags || [];
-    if (tags.includes('Boots')) return 'boots';
-    if (tags.includes('Consumable') || tags.includes('Trinket') || (tags.includes('Vision') && it.gold.total <= 100)) return 'other';
-    const hasFrom = (it.from || []).some((x) => items[x]); const hasInto = (it.into || []).some((x) => items[x]);
-    if (!hasFrom && !hasInto && it.gold.total <= 500) return 'starter';
-    if (/<rarityMythic>/i.test(it.description || '') && !hasInto) return 'mythic';
-    if (!hasFrom) return 'basic';
-    if (hasInto) return 'epic';
-    return 'legendary';
-  }
+  shopItems() { return shopItemsOf(this.app.env); }
+  category(id, it, items) { return itemCategory(it, items); }
 
   render() {
     const env = this.app.env;
@@ -226,9 +246,7 @@ export class ItemsView {
       && [...this.stats].every((sid) => SHOP_STATS.find((x) => x.id === sid).tags.some((t) => (it.tags || []).includes(t)))
       && (!this.cls || itemClasses(it).has(this.cls));
     const shown = all.filter(ok);
-    const SECTIONS = [
-      ['mythic', 'Míticos'], ['legendary', 'Lendários'], ['epic', 'Épicos'], ['basic', 'Básicos'], ['starter', 'Iniciais'], ['boots', 'Botas'], ['other', 'Sentinelas, consumíveis e outros'],
-    ];
+    const SECTIONS = SHOP_SECTIONS;
     const byCat = {}; for (const e of shown) (byCat[this.category(e[0], e[1], items)] ||= []).push(e);
     const cell = ([id, it]) => `<button class="shop-it ${this.open === id ? 'on' : ''}" data-it="${esc(id)}" title="${esc(it.name)} — ${fmt(it.gold.total)} de ouro">
         <img src="${env.patch.img.item(id)}" alt=""><span class="gold">${fmt(it.gold.total)}</span></button>`;

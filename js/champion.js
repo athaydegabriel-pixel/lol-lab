@@ -93,8 +93,10 @@ export async function loadChampionModel(patch, id) {
       maxRank,
       rec, src,
       extra: rec ? hiddenInfo(rec) : null,
+      info: spellInfo(rec, ddSpell, maxRank),
     };
   }
+  model.attackInfo = attackInfo(model, idx);
   model.actions = buildActions(model);
   model.autoBuffs = buildAutoBuffs(model);
   return model;
@@ -142,6 +144,51 @@ function mergeStats(ddStats, root) {
 }
 
 /** Informações que não aparecem no texto da habilidade ("passiva oculta"): valores internos e fórmulas sem uso no texto. */
+/** Ficha técnica de uma habilidade (como no wiki): alcance, raio, velocidade do projétil, conjuração, cargas. */
+function spellInfo(rec, dd, maxRank) {
+  const n = slotRanks(maxRank);
+  const pick = (arr) => (Array.isArray(arr) ? n.map((i) => arr[i]).filter((v) => v != null) : []);
+  const dv = Object.fromEntries((rec?.DataValues || rec?.mDataValues || []).map((x) => [String(x.name ?? x.mName).toLowerCase(), x.values ?? x.mValues ?? []]));
+  const dvPick = (...names) => { for (const k of names) if (dv[k]) return n.map((i) => dv[k][i + 1] ?? dv[k][0]); return []; };
+  const range = (dd?.range?.length ? dd.range.slice(0, maxRank || 1) : pick(rec?.castRangeDisplayOverride || rec?.castRange)).map(Number);
+  const radius = pick(rec?.castRadius).map(Number);
+  const ammo = Number(dd?.maxammo ?? -1);
+  return {
+    range: range.some((v) => v > 0) ? range : [],
+    radius: radius.some((v) => v > 0 && v !== 100) ? radius : [],
+    cone: rec?.castConeAngle ?? null,
+    missileSpeed: rec?.missileSpeed ?? rec?.mMissileSpec?.mMissileSpeed ?? null,
+    castTime: rec?.mCastTime ?? rec?.spellCastTime ?? null,
+    channel: Array.isArray(rec?.mChannelDuration) ? pick(rec.mChannelDuration) : [],
+    ammo: ammo > 0 ? ammo : null,
+    ammoRecharge: ammo > 0 ? dvPick('ammorechargetime', 'rechargetime', 'chargerechargetime') : [],
+    costType: stripTags(String(dd?.costType || '')).replace(/\{\{.*?\}\}/g, '').replace(/^\s*de\s*$/, '').trim(),
+  };
+}
+function slotRanks(maxRank) { return Array.from({ length: Math.max(1, maxRank || 1) }, (_, i) => i); }
+
+/** Ataque básico (como no wiki): alcance, tempo de preparação (windup), velocidade do projétil, razão da vel. de ataque. */
+function attackInfo(model, idx) {
+  const root = model.root; const st = model.stats;
+  const ba = root?.basicAttack || {};
+  let windup = null;
+  if (ba.mAttackCastTime && ba.mAttackTotalTime) windup = ba.mAttackCastTime / ba.mAttackTotalTime;
+  else if (root) windup = 0.3 + (ba.mAttackDelayCastOffsetPercent ?? 0);
+  const rec = ba.mAttackName ? (idx.get(ba.mAttackName.toLowerCase()) || idx.get(`characters/${model.id.toLowerCase()}/spells/${ba.mAttackName.toLowerCase()}`))?.mSpell : null;
+  let missile = rec?.missileSpeed ?? rec?.mMissileSpec?.mMissileSpeed ?? null;
+  if (!model.isRanged) missile = null;
+  return {
+    range: st.attackrange,
+    windup,
+    missileSpeed: missile,
+    asRatio: model.asRatio ?? st.attackspeed,
+    critMult: root?.critDamageMultiplier ?? 1.75,
+    acquisition: root?.acquisitionRange ?? null,
+    selection: root?.selectionRadius ?? null,
+    pathRadius: root?.pathfindingCollisionRadius ?? null,
+  };
+}
+
 function hiddenInfo(rec) {
   const dv = rec.DataValues || rec.mDataValues || [];
   const calcs = Object.keys(rec.mSpellCalculations || {});
@@ -323,10 +370,56 @@ const CALC_NOUN = {
   rate: 'taxa', structure: 'estrutura', structures: 'estruturas', debuff: 'efeito negativo', aa: 'ataque básico', minionmod: 'modificador de tropa',
   attackspeed: 'vel. de ataque', ad2: 'DdA', duringr: 'durante a R', heals: 'curas', shields: 'escudos', spellvamp: 'vampirismo mágico',
 };
+
+// mais pedaços de nomes internos (auditoria de traduções)
+for (const [k, v] of Object.entries({
+  knockup: 'arremesso ao ar', knock: 'arremesso', cc: 'controle de grupo', tt: '', unnamed: '', effect: 'efeito', ammo: 'carga', potency: 'intensidade',
+  temp: 'temporário', is: '', champ: 'campeão', aura: 'aura', spread: 'dispersão', bad: 'DdA adicional', dr: 'redução de dano', granted: 'concedido',
+  conversion: 'conversão', trail: 'rastro', grievous: 'Feridas Dolorosas', evolved: 'evoluído', efficacy: 'eficácia', starting: 'inicial',
+  channel: 'canalização', penalty: 'penalidade', enrage: 'fúria', no: 'sem', unused: 'não usado', start: 'início', tether: 'vínculo',
+  reactivate: 'reativação', traps: 'armadilhas', frequency: 'frequência', cheating: 'tolerância', cheat: 'tolerância', life: 'vida', turn: 'giro',
+  tremor: 'tremor', approximate: 'aproximado', global: 'global', cdr: 'redução de recarga', icon: 'ícone', add: 'adicionar', revive: 'reviver',
+  execution: 'execução', breakpoint: 'faixa', mass: 'massa', based: 'baseado', swap: 'troca', full: 'completo', ar: 'armadura', strikes: 'golpes',
+  steroid: 'fortalecimento', berserk: 'frenesi', towards: 'em direção', cone: 'cone', cloud: 'nuvem', storage: 'armazenado', boost: 'aumento',
+  ooc: 'fora de combate', gain: 'ganho', smoke: 'fumaça', perc: 'percentual', quest: 'missão', reward: 'recompensa', recharge: 'recarga',
+  linger: 'permanência', bounces: 'ricochetes', data: '', dagger: 'adaga', slayer: 'matador', grav: 'gravidade', check: 'verificação',
+  drowsy: 'sonolência', sleep: 'sono', bubble: 'bolha', sapling: 'muda', tap: 'toque', strength: 'força', extension: 'extensão', pillar: 'pilar',
+  brittle: 'quebradiço', icd: 'recarga interna', enchanted: 'encantado', vanilla: '', pulse: 'pulso', burrowed: 'enterrado', phase: 'fase',
+  non: 'não', grab: 'agarrão', damaged: 'atingido', marker: 'marcador', arm: 'preparo', throw: 'arremesso', grey: 'cinza', gray: 'cinza',
+  blue: 'azul', red: 'vermelho', loss: 'perda', attach: 'fixação', shadow: 'sombra', mega: 'mega', cherry: 'Arena', gamemode: 'modo de jogo',
+  integer: 'inteiro', dismounted: 'desmontado', segments: 'segmentos', stolen: 'roubado', fake: 'falso', override: 'substituto',
+  descend: 'descida', shots: 'disparos', timer: 'temporizador', arrows: 'flechas', vfx: 'efeito visual', fx: 'efeito visual', targets: 'alvos',
+  resets: 'reinícios', at: 'em', and: 'e', named: '', modded: 'modificado', vengeance: 'vingança', recently: 'recentemente', collision: 'colisão',
+  shift: 'deslocamento', bullets: 'projéteis', static: 'estático', trample: 'pisoteio', ranks: 'ranks', chunks: 'pedaços', push: 'empurrão',
+  chill: 'congelamento', warning: 'aviso', break: 'quebra', generosity: 'tolerância', block: 'bloqueio', reflection: 'reflexão', reflect: 'reflexão',
+  avenger: 'vingador', mode: 'modo', modes: 'modos', specific: 'específico', baron: 'Barão', side: 'lado', rift: 'Fenda', devour: 'devorar',
+  corpse: 'cadáver', permanent: 'permanente', void: 'Vazio', epic: 'épico', skin: 'visual', jungle: 'selva', restoration: 'restauração',
+  exit: 'saída', checkpoint: 'marco', packs: 'grupos', friendly: 'aliado', door: 'porta', stasis: 'estase', brush: 'arbusto', bush: 'arbusto',
+  charges: 'cargas', already: 'já', stunned: 'atordoado', ranged: 'à distância', facing: 'de frente', plate: 'placa', ramp: 'aceleração',
+  required: 'necessário', hang: 'suspensão', long: 'longo', short: 'curto', circle: 'círculo', disintegration: 'desintegração',
+  soldier: 'soldado', soldiers: 'soldados', deactivation: 'desativação', formation: 'formação', clump: 'agrupamento', input: 'comando',
+  protection: 'proteção', package: 'pacote', learned: 'aprendida', moonlight: 'luar', lost: 'perdido', earned: 'ganho', highest: 'maior',
+  bounty: 'recompensa', axe: 'machado', outgoing: 'causado', expand: 'expansão', below: 'abaixo de', see: 'ver', pickup: 'coleta',
+  away: 'distância', indicator: 'indicador', line: 'linha', hot: 'cura contínua', nearby: 'próximo', spider: 'aranha', stored: 'armazenado',
+  demon: 'demônio', shade: 'sombra', drop: 'queda', hate: 'ódio', spike: 'espinho', inverse: 'inverso', pi: 'pi', cruise: 'cruzeiro',
+  bloodwell: 'poço de sangue', flexed: 'flexionado', grace: 'tolerância', period: 'período', frost: 'gelo', heat: 'calor', gun: 'arma',
+  stance: 'postura', bonusms: 'vel. de movimento adicional', ammowhen: 'carga quando', degrees: 'graus', angular: 'angular', persec: 'por segundo',
+  hemo: 'hemorragia', ratiott: 'proporção', ratios: 'proporções', ap2: 'PdH', armorpen: 'penetração de armadura', magicpen: 'penetração mágica',
+  physicaldamage: 'dano físico', magicdamage: 'dano mágico', truedamage: 'dano verdadeiro', crowd: 'grupo', control: 'controle',
+  invisibility: 'invisibilidade', visible: 'visível', invisible: 'invisível', fade: 'esmaecimento', regen5: 'regeneração', unit2: 'unidade',
+  sweep: 'varredura', pierce: 'perfuração', piercing: 'perfurante', barrier: 'barreira', clones: 'clones', copies: 'cópias', cooldowns: 'recargas',
+  q: 'Q', w: 'W', e: 'E', r: 'R', rq: 'R+Q', rw: 'R+W', re: 'R+E', qw: 'Q+W', qe: 'Q+E', ww: 'W', ao: '', the: '', do: '', t: '',
+  aspeed: 'vel. de ataque', ad: 'DdA', apratio: 'proporção de PdH', adratio: 'proporção de DdA', camp: 'acampamento', parry: 'aparar',
+  timeout: 'tempo limite', ring: 'anel', fish: 'peixe', mid: 'médio', multi: 'multiplicador', hunt: 'caçada', flee: 'fuga', ideal: 'ideal',
+  rampup: 'aceleração', feast: 'banquete', stone: 'pedra', spray: 'jato', walls: 'paredes', behind: 'atrás', front: 'frente', caster: 'conjurador',
+  hundreth: 'centésimo', round: 'rodada', super: 'super', actual: 'real', treshold: 'limite', anchor: 'âncora', jumpback: 'salto para trás',
+  missinghealth: 'vida perdida', currenthealth: 'vida atual', bonusap: 'PdH adicional',
+  tumble: 'rolamento', glide: 'deslize', fly: 'voo', flight: 'voo', landing: 'aterrissagem', minimal: 'mínimo', maximal: 'máximo',
+})) if (CALC_NOUN[k] === undefined && CALC_ADJ[k] === undefined) CALC_NOUN[k] = v;
 const CALC_ALL = { ...CALC_MAIN, ...CALC_ADJ, ...CALC_NOUN, per: 'por' };
 /** Divide nomes colados em minúsculas ("basedamage" → base damage) usando o glossário. */
 function splitCompound(w) {
-  if (CALC_ALL[w] !== undefined || w.length < 6) return [w];
+  if (CALC_ALL[w] !== undefined || w.length < 3) return [w];
   const best = new Array(w.length + 1).fill(null); best[0] = [];
   for (let i = 0; i < w.length; i++) {
     if (!best[i]) continue;
@@ -336,8 +429,8 @@ function splitCompound(w) {
     }
   }
   if (best[w.length]) return best[w.length];
-  const m = w.match(/^([qwer]{1,2})(.{6,})$/); // prefixo da tecla: "rpercent…", "qqbonus…"
-  if (m) { const rest = splitCompound(m[2]); if (rest.length > 1) return rest; }
+  const m = w.match(/^([qwerp]{1,2}|st)(.{2,})$/); // prefixo da tecla: "rpercent…", "qqbonus…", "rduration"
+  if (m) { const rest = splitCompound(m[2]); if (rest.length > 1 || CALC_ALL[rest[0]] !== undefined) return rest; }
   return [w];
 }
 const PT_PREP = { per: 'por', while: 'durante', during: 'durante', vs: 'contra', versus: 'contra', to: 'em', for: 'para', with: 'com',
@@ -368,10 +461,28 @@ function ptPhrase(pairs, tr) {
     }
     return [...front, out, ...trailingAdj].join(' ');
   };
+  // "PerChampCD": preposição no começo → a última palavra é o núcleo ("recarga por campeão")
+  if (!segs[0].length && segs.length === 2 && segs[1].length >= 2) {
+    const head = segs[1][segs[1].length - 1];
+    return `${seg([head])} ${preps[0]} ${seg(segs[1].slice(0, -1))}`.trim();
+  }
   return segs.map(seg).reduce((acc, s, i) => (i === 0 ? s : `${acc} ${preps[i - 1]} ${s}`.trim()), '').trim();
 }
-function translateCalcWords(words0) {
-  const words = words0.flatMap((w) => splitCompound(w.toLowerCase()).length > 1 ? splitCompound(w.toLowerCase()) : [w]).filter((w) => !/^calc$/i.test(w));
+const MEASURE = new Set(['potency', 'duration', 'ratio', 'radius', 'range', 'cooldown', 'cd', 'multiplier', 'mult', 'cap', 'percent', 'percentage', 'scalar', 'speed', 'width', 'delay', 'decay', 'amp', 'reduction', 'window']);
+const PAIRS = { 'max health': 'maxhealth', 'maximum health': 'maxhealth', 'missing health': 'missinghealth', 'current health': 'currenthealth',
+  'bonus health': 'bonushealth', 'bonus armor': 'bonusarmor', 'attack speed': 'attackspeed', 'move speed': 'movespeed', 'movement speed': 'movespeed',
+  'max hp': 'maxhealth', 'bonus ad': 'bonusad', 'bonus ap': 'bonusap', 'total ad': 'totalad', 'life steal': 'lifesteal', 'spell vamp': 'spellvamp' };
+function joinPairs(ws) {
+  const out = [];
+  for (let i = 0; i < ws.length; i++) {
+    const two = i + 1 < ws.length ? `${ws[i]} ${ws[i + 1]}`.toLowerCase() : '';
+    if (PAIRS[two]) { out.push(PAIRS[two]); i++; } else out.push(ws[i]);
+  }
+  return out;
+}
+function translateCalcWords(words00) {
+  const words0 = joinPairs(words00.flatMap((w) => { const sp = splitCompound(w.toLowerCase()); return sp.length > 1 ? sp : [w]; }));
+  const words = words0.flatMap((w) => { const sp = splitCompound(w.toLowerCase()); return sp.length > 1 || sp[0] !== w.toLowerCase() ? sp : [w]; }).filter((w) => !/^calc$/i.test(w));
   const low = words.map((w) => w.toLowerCase());
   const mi = low.findIndex((w) => CALC_MAIN[w]);
   const tr = (w, orig) => CALC_ADJ[w] || CALC_NOUN[w] || orig;
@@ -383,6 +494,9 @@ function translateCalcWords(words0) {
   const adjs = [...before.filter((w) => CALC_ADJ[w]), ...afterAll.slice(0, cut)].map((w) => CALC_ADJ[w]);
   const nounsEn = before.map((w, i) => [w, words[i]]).filter(([w]) => !CALC_ADJ[w]);
   if (mi < 0) return ptPhrase(words.map((w, i) => [low[i], w]), tr);
+  if (after.length === 1 && !nounsEn.length && MEASURE.has(after[0])) {
+    return `${tr(after[0], after[0])} de ${CALC_MAIN[low[mi]].toLowerCase()}${adjs.length ? ' ' + adjs.join(' ') : ''}`;
+  }
   let out = CALC_MAIN[low[mi]];
   if (adjs.length) out += ' ' + adjs.join(' ');
   if (nounsEn.length) out += ` (${ptPhrase(nounsEn, tr)})`;
@@ -415,4 +529,13 @@ export function renderTooltip(model, slot, side) {
     if (r.pct && p.mul === 1) return `${fmt(v * 100, 1)}%`;
     return fmt(v, Math.abs(v) < 10 ? 2 : 0);
   });
+}
+
+/** Palavras de um nome interno que o glossário ainda não traduz (para auditoria de traduções). */
+export function untranslatedCalcWords(name) {
+  if (/^\{/.test(name)) return [];
+  const words = name.replace(/tooltip|calculated|calculation|calc$/gi, ' ').replace(/([a-z])([A-Z])/g, '$1 $2')
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2').replace(/[_\d]+/g, ' ').split(/\s+/).filter(Boolean)
+    .filter((w, i, all) => !(w.length === 1 && /[QWERP]/.test(w) && all.length > 1));
+  return words.flatMap((w) => splitCompound(w.toLowerCase())).filter((w) => CALC_ALL[w] === undefined && !PT_PREP[w] && w !== 'calc');
 }
