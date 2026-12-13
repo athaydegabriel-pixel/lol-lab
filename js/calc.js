@@ -48,11 +48,23 @@ export function dataValues(rec) {
 const at = (v, rank) => (Array.isArray(v) ? (v[clamp(rank, 0, v.length - 1)] ?? 0) : (v ?? 0));
 
 /** Busca sem diferenciar maiúsculas. */
+/** Hash FNV-1a 32 bits do nome em minúsculas: é como o jogo guarda nomes "escondidos" como {b1f09313}. */
+export function fnv1a(str) {
+  let h = 0x811c9dc5;
+  const s = String(str).toLowerCase();
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(16).padStart(8, '0');
+}
+
 function findKey(obj, name) {
   if (!obj || !name) return undefined;
   if (name in obj) return name;
   const low = String(name).toLowerCase().replace(/^\{|\}$/g, '');
-  return Object.keys(obj).find((k) => k.toLowerCase().replace(/^\{|\}$/g, '') === low);
+  const direct = Object.keys(obj).find((k) => k.toLowerCase().replace(/^\{|\}$/g, '') === low);
+  if (direct !== undefined) return direct;
+  // nome com hash: procura a chave cujo nome legível gera o mesmo hash
+  if (/^\{[0-9a-f]{8}\}$/i.test(String(name))) return Object.keys(obj).find((k) => !k.startsWith('{') && fnv1a(k) === low);
+  return undefined;
 }
 
 /**

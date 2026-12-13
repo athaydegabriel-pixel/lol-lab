@@ -78,11 +78,27 @@
       "notes": "W (Eclipse) ligada: soma armadura e resistência mágica e reduz cada golpe recebido por um valor fixo (no máximo 50% do golpe).",
       "buffs": [{ "id": "leona-w", "slot": "W", "label": "W ativa — Eclipse (armadura, RM e redução fixa)", "effects": { "armor": "BonusArmorTooltip", "mr": "BonusMRTooltip", "flatReduction": "FlatDamageReduction", "flatReductionMaxPct": "FlatDamageReductionMax" } }]
     },
+    "Viego": {
+      "notes": "Possessão: Viego usa ataques, habilidades básicas (Q/W/E), atributos base (no nível dele) e itens do campeão possuído; mantém runas, feitiços e a própria R. Os ranks de Q/W/E usados são os escolhidos neste lado.",
+      "interactions": { "possess": { "slot": "P", "healCalc": "PercentHealthHeal" } }
+    },
+    "Sylas": {
+      "notes": "Usurpar: Sylas conjura a ultimate do oponente com os atributos dele e o rank da própria R.",
+      "interactions": { "usurp": {} }
+    },
+    "Mordekaiser": {
+      "notes": "Reino da Morte: rouba uma % dos atributos principais do alvo (DA, PH, armadura, RM e vida) enquanto durar.",
+      "interactions": { "steal": { "slot": "R", "dv": "StatStealPercentScalar" } }
+    },
+    "Gwen": {
+      "buffs": [{ "id": "gwen-w", "slot": "W", "label": "W ativa — Névoa Sagrada (armadura e RM dentro da névoa)", "effects": { "armor": "TotalResists", "mr": "TotalResists" } }]
+    },
     "Darius": {
       "heals": [{ "label": "Cura do Q (por campeão atingido com a lâmina)", "slot": "Q", "trigger": { "slot": "Q" }, "mode": "flat", "expr": "dv('MissingHealPercent') * meMissHp", "est": true }]
     },
     "Illaoi": {
       "notes": "O Tentáculo da passiva usa a fórmula da Q (Tentacle Damage Total). A W tem dano mínimo, já considerado na ação 'W · dano real'. Cada Tentáculo que acerta um campeão cura Illaoi em % da vida perdida.",
+      "interactions": { "spirit": { "slot": "E", "calc": "EchoPercent" } },
       "heals": [{ "label": "Cura do Tentáculo (% da vida perdida)", "slot": "P", "trigger": { "action": "illaoi-tentaculo" }, "mode": "flat", "expr": "dv('MissingHPPercentHeal') * meMissHp" }],
       "actions": [
         { "id": "illaoi-tentaculo", "slot": "Q", "calc": "TentacleDamageTotal", "type": "physical", "label": "Passiva · Tentáculo (Esmagar)" },

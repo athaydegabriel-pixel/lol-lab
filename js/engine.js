@@ -5,7 +5,7 @@ import { itemStats, itemEffects, runeBonus, runeEffects, evalExpr } from './gear
 import { clamp } from './util.js';
 import { SUMMONER_FX, summonerValue } from './summoners.js';
 
-export const SOURCE_LABEL = { ability: 'Habilidade', attack: 'Ataque', item: 'Item', rune: 'Runa', summoner: 'Feitiço' };
+export const SOURCE_LABEL = { ability: 'Habilidade', attack: 'Ataque', item: 'Item', rune: 'Runa', summoner: 'Feitiço', special: 'Interação' };
 
 /** Recalcula tudo o que é derivado de um lado (atributos, ações, estados). */
 export function prepareSide(side, env) {
@@ -14,6 +14,7 @@ export function prepareSide(side, env) {
   // 1) itens
   const bonus = emptyBonus();
   for (const id of side.items) if (id && env.allItems[id]) addBonus(bonus, itemStats(env.allItems[id]));
+  if (side.extraBonus) addBonus(bonus, side.extraBonus); // ex.: atributos roubados (Mordekaiser R)
   // 2) runas (precisa de atributos preliminares para expressões)
   const pre = computeStats(model, side.level, bonus);
   const ctxFor = (src) => exprCtx(src, { ...side, stats: pre }, null, 1);
@@ -57,7 +58,7 @@ function exprCtx(src, side, target, rank, tState, mState) {
   const t = side.stats.total; const b = side.stats.base;
   const meCur = mState ? mState.hp : t.hp * clamp(Number(side.startHpPct ?? 100), 1, 100) / 100;
   const vars = {
-    meMaxHp: t.hp, meCurHp: meCur, meMissHp: t.hp - meCur,
+    meMaxHp: t.hp, meCurHp: meCur, meMissHp: t.hp - meCur, possessedMaxHp: side.possessedMaxHp || 0,
     lvl: side.level, rank, ap: t.ap, ad: t.ad, bonusAd: t.ad - b.ad, baseAd: b.ad, hp: t.hp, bonusHp: t.hp - b.hp,
     armor: t.armor, mr: t.mr, bonusArmor: t.armor - b.armor, bonusMr: t.mr - b.mr, lethality: t.lethality, stacks: side.stacks ?? 0,
     runeStacks: side.runeStacks ?? 0, meHpPct: clamp(Number(side.startHpPct ?? 100), 1, 100) / 100,
@@ -154,8 +155,10 @@ export function rawComponents(attacker, defender, action, state, opts = {}) {
     return comps;
   }
 
+  if (action.kind === 'special') return comps; // ações sem dano (ex.: cura da possessão do Viego)
+
   if (action.kind === 'ability') {
-    const slot = attacker.model.slots[action.slot];
+    const slot = (action.model || attacker.model).slots[action.slot]; // action.model: habilidade de outro campeão (Sylas R)
     if (!slot) return comps;
     const ctx = abilityCtx(attacker, action.slot);
     if (action.slot !== 'P' && ctx.rank === 0) {
@@ -294,6 +297,12 @@ function healAfterStep(atk, def, action, comps, stA, stD, settings) {
     if (v > 0) { parts.push({ label: h.label, v, est: !!h.est }); if (h.mode === 'once') stA.usedOnce.add(h.label); }
   }
   if (action.kind === 'summoner' && action.sum?.kind === 'heal') parts.push({ label: action.label, v: action.sum.value, est: action.sum.est });
+  if (action.selfHeal) {
+    try {
+      const v = evalExpr(action.selfHeal.expr, exprCtx(action.selfHeal.src, atk, def, 1, stD, stA));
+      parts.push({ label: action.label, v, est: !!action.selfHeal.est });
+    } catch (e) { parts.push({ label: `${action.label} (erro: ${e.message})`, v: 0, est: true }); }
+  }
   if (!parts.length) return null;
   const gross = parts.reduce((s, p) => s + p.v, 0);
   const cut = stA.grievous;
@@ -316,9 +325,17 @@ export function simulate(sides, steps, settings) {
     if (!action) { rows.push({ i, step, missing: true }); continue; }
     const reps = clamp(Number(step.reps || 1), 1, 50);
     const comps = []; const effects = [];
+    const spirit = step.target === 'spirit' && atk.spirit ? atk.spirit : null;
     for (let r = 0; r < reps; r++) {
       for (const c of rawComponents(atk, def, { ...action, type: step.typeOverride || action.type }, stD, { crit: step.crit, onHit: step.onHit })) {
-        comps.push(applyComponent(atk, def, c, stD, { settings, outMult: 1 - stA.exhausted }));
+        if (spirit) {
+          // Illaoi E: o golpe acerta o espírito; uma % do dano antes da mitigação ecoa no campeão como dano verdadeiro
+          const echo = { ...c, type: 'true', raw: c.raw * spirit.pct, label: `${c.label} — eco do espírito (${Math.round(spirit.pct * 100)}%)`,
+            note: [`${Math.round(c.raw)} de dano bruto no espírito × ${(spirit.pct * 100).toFixed(1)}% = dano verdadeiro no campeão`, c.note].filter(Boolean).join('; '), est: c.est || spirit.est };
+          comps.push(applyComponent(atk, def, echo, stD, { settings, outMult: 1 - stA.exhausted }));
+        } else {
+          comps.push(applyComponent(atk, def, c, stD, { settings, outMult: 1 - stA.exhausted }));
+        }
       }
     }
     const dealt = comps.reduce((s, c) => s + c.final, 0);
@@ -336,6 +353,7 @@ export function simulate(sides, steps, settings) {
     if (def.grievousItem && def.grievousItem.when === 'attacked' && action.kind === 'attack' && stA.grievous < gwAmt) {
       applyGrievous(stA, gwAmt, def.grievousItem.name); effects.push(`Feridas Dolorosas ${Math.round(gwAmt * 100)}% em ${atk.model.name} (${def.grievousItem.name} ao ser atacado)`);
     }
+    // o espírito conta como campeão (o Tentáculo cura a Illaoi ao acertá-lo); roubo de vida aqui usa só o eco — aproximação
     const heal = healAfterStep(atk, def, action, comps, stA, stD, settings);
     rows.push({ i, step, action, actor: step.actor, target: defKey, comps, effects, heal,
       total: dealt, raw: comps.reduce((s, c) => s + c.raw, 0),

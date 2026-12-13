@@ -5,6 +5,7 @@ import { loadChampionModel } from './champion.js';
 import { loadRegistry, shardRows } from './gear.js';
 import { Panel, DEFAULT_STATE } from './ui-panel.js';
 import { ChampionsView, ItemsView, RunesView, aboutHTML } from './ui-browse.js';
+import { UpdatesView } from './ui-updates.js';
 
 const STORAGE = 'lollab-state-v1';
 
@@ -18,6 +19,7 @@ class App {
     this.champs = new ChampionsView($('#view-champs'), this);
     this.items = new ItemsView($('#view-items'), this);
     this.runes = new RunesView($('#view-runes'), this);
+    this.updates = new UpdatesView($('#view-updates'), this);
   }
 
   loadState() {
@@ -97,7 +99,7 @@ class App {
   }
 
   async setChampion(sideKey, id) {
-    this.state[sideKey].champ = id; this.state[sideKey].buffsOn = [];
+    this.state[sideKey].champ = id; this.state[sideKey].buffsOn = []; this.state[sideKey].inter = {};
     this.panel.sides[sideKey] = { model: await this.model(id) };
     this.show('panel');
     this.saveAndRender();
@@ -117,6 +119,7 @@ class App {
       else if (this.view === 'champs') this.champs.render();
       else if (this.view === 'items') this.items.render();
       else if (this.view === 'runes') this.runes.render();
+      else if (this.view === 'updates') { if (!this.updates.rendered) { this.updates.rendered = true; this.updates.render(); } }
       else if (this.view === 'about') {
         $('#view-about').innerHTML = aboutHTML(this.env);
         this.env.patch.cdBase().then((b) => { const el = $('#cd-base'); if (el) el.textContent = b; });

@@ -255,7 +255,7 @@ export function prettyCalc(name) {
     .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
     .replace(/[_\d]+/g, ' ')
     .split(/\s+/).filter(Boolean)
-    .filter((w, i, all) => !(w.length === 1 && /[QWER]/.test(w) && all.length > 1));
+    .filter((w, i, all) => !(w.length === 1 && /[QWERP]/.test(w) && all.length > 1));
   if (!words.length) return name;
   return translateCalcWords(words) || name;
 }
@@ -295,6 +295,33 @@ const CALC_NOUN = {
   dps: 'por segundo', delayed: 'atrasado', nail: 'prego', restore: 'restauração', combined: 'combinado', primary: 'primário', pounce: 'bote',
   yank: 'puxão', subsequent: 'seguinte', subesquent: 'seguinte', down: 'abaixo', amp: 'amplificação', carry: 'transferido', through: '',
   aoe: 'área', isolated: 'isolado', iso: 'isolado', thunderclap: 'trovão', voidling: 'criatura do Vazio', percentcurrent: 'percentual atual',
+  // nomes de valores internos (DataValues)
+  cooldown: 'recarga', cd: 'recarga', range: 'alcance', radius: 'raio', speed: 'velocidade', move: 'movimento', movespeed: 'vel. de movimento',
+  ms: 'vel. de movimento', as: 'vel. de ataque', ratio: 'proporção', scalar: 'multiplicador', scale: 'escala', scaling: 'escalonamento',
+  mult: 'multiplicador', multiplier: 'multiplicador', width: 'largura', length: 'comprimento', delay: 'atraso', window: 'janela', cost: 'custo',
+  reduction: 'redução', transfer: 'transferência', vessel: 'recipiente', echo: 'eco', lifetime: 'tempo de vida', spawn: 'surgimento',
+  density: 'densidade', leash: 'distância máx.', grace: 'tolerância', before: 'antes', after: 'depois', dormant: 'inativo', disabled: 'desativado',
+  pull: 'puxão', knockback: 'arremesso', gravity: 'gravidade', resist: 'resistência', resists: 'resistências', steal: 'roubo', stat: 'atributo',
+  soul: 'alma', transform: 'transformação', invuln: 'invulnerabilidade', while: 'durante', attacking: 'atacando', lockout: 'bloqueio',
+  count: 'quantidade', number: 'número', chance: 'chance', percentage: 'percentual', heal: 'cura', healing: 'cura', lifesteal: 'roubo de vida',
+  omnivamp: 'vampirismo', vamp: 'vampirismo', takedown: 'abate', kill: 'abate', death: 'morte', gold: 'ouro', xp: 'experiência', exp: 'experiência',
+  vision: 'visão', reveal: 'revelação', stealth: 'camuflagem', invis: 'invisibilidade', silence: 'silêncio', taunt: 'provocação', charm: 'encanto',
+  airborne: 'arremesso', suppress: 'supressão', grounded: 'preso ao chão', cripple: 'mutilação', blind: 'cegueira', energy: 'energia', fury: 'fúria',
+  rage: 'fúria', resource: 'recurso', refund: 'reembolso', regen: 'regeneração', regeneration: 'regeneração', haste: 'aceleração', angle: 'ângulo',
+  offset: 'deslocamento', distance: 'distância', travel: 'percurso', height: 'altura', size: 'tamanho', mod: 'modificador', grow: 'crescimento',
+  growth: 'crescimento', decay: 'decaimento', expire: 'expiração', expiration: 'expiração', buffer: 'margem', threshold: 'limite', cap: 'limite',
+  limit: 'limite', ignore: 'ignorar', penetration: 'penetração', pen: 'penetração', lethality: 'letalidade', shred: 'redução', sunder: 'quebra',
+  tentacles: 'tentáculos', slams: 'esmagamentos', between: 'entre', echopercent: 'eco percentual', resistance: 'resistência', armour: 'armadura',
+  magicresist: 'resistência mágica', spellblock: 'resistência mágica', crit: 'crítico', tooltip: '', display: 'exibição', ui: 'interface',
+  num: 'número', pct: 'percentual', bonusad: 'DdA adicional', bonusap: 'PdH adicional', totalad: 'DdA total', ad_ratio: 'proporção de DdA',
+  adratio: 'proporção de DdA', apratio: 'proporção de PdH', ghost: 'fantasma', realm: 'reino', zone_vars: 'variáveis da zona', vars: 'variáveis',
+  dash_target: 'alvo do avanço', forgiveness: 'tolerância', new: 'novo', enemies: 'inimigos', allies: 'aliados', units: 'unidades', unit: 'unidade',
+  movement: 'movimento', percent: 'percentual', bonusarmor: 'armadura adicional', bonushealth: 'vida adicional', maxhealth: 'vida máxima',
+  monsters: 'monstros', rectangle: 'retângulo', camo: 'camuflagem', restealth: 'nova camuflagem', hitting: 'acerto', large: 'grande',
+  acquisition: 'aquisição', orbit: 'órbita', coefficient: 'coeficiente', reset: 'reinício', casts: 'conjurações', seconds: 'segundos',
+  noxian: 'noxiana', might: 'força', repeat: 'repetição', land: 'aterrissagem', interrupted: 'interrompido', tad: 'DdA total',
+  rate: 'taxa', structure: 'estrutura', structures: 'estruturas', debuff: 'efeito negativo', aa: 'ataque básico', minionmod: 'modificador de tropa',
+  attackspeed: 'vel. de ataque', ad2: 'DdA', duringr: 'durante a R', heals: 'curas', shields: 'escudos', spellvamp: 'vampirismo mágico',
 };
 const CALC_ALL = { ...CALC_MAIN, ...CALC_ADJ, ...CALC_NOUN, per: 'por' };
 /** Divide nomes colados em minúsculas ("basedamage" → base damage) usando o glossário. */
@@ -305,13 +332,43 @@ function splitCompound(w) {
     if (!best[i]) continue;
     for (let j = i + 2; j <= w.length; j++) {
       const part = w.slice(i, j);
-      if (CALC_ALL[part] !== undefined && (!best[j] || best[j].length > best[i].length + 1)) best[j] = [...best[i], part];
+      if ((CALC_ALL[part] !== undefined || PT_PREP[part]) && (!best[j] || best[j].length > best[i].length + 1)) best[j] = [...best[i], part];
     }
   }
   if (best[w.length]) return best[w.length];
   const m = w.match(/^([qwer]{1,2})(.{6,})$/); // prefixo da tecla: "rpercent…", "qqbonus…"
   if (m) { const rest = splitCompound(m[2]); if (rest.length > 1) return rest; }
   return [w];
+}
+const PT_PREP = { per: 'por', while: 'durante', during: 'durante', vs: 'contra', versus: 'contra', to: 'em', for: 'para', with: 'com',
+  before: 'antes de', after: 'depois de', between: 'entre', on: 'ao', when: 'quando', over: 'ao longo de', from: 'de', of: 'de', in: 'em' };
+const PT_ADJLIKE = new Set(['perdida', 'atual', 'desativado', 'inativo', 'carregado', 'envenenado', 'aterrorizado', 'isolado', 'interrompido',
+  'atrasado', 'combinado', 'fortalecido', 'modificado', 'aprimorado', 'causado', 'transferido', 'principal', 'secundário', 'primário', 'básico', 'próprio']);
+const PT_FRONT = new Set(['primeiro', 'segundo', 'três', 'um', 'novo', 'pequeno', 'grande']);
+/**
+ * Põe palavras traduzidas na ordem do português: o último substantivo vira o núcleo
+ * ("SpawnRadius" → "raio de surgimento"; "MoveSpeedPercent" → "percentual de velocidade de movimento").
+ * Preposições ("while", "per", "vs") dividem o nome em partes traduzidas separadamente.
+ */
+function ptPhrase(pairs, tr) {
+  const segs = [[]]; const preps = [];
+  for (const [w, o] of pairs) {
+    if (PT_PREP[w]) { preps.push(PT_PREP[w]); segs.push([]); } else segs[segs.length - 1].push([w, o]);
+  }
+  const seg = (list) => {
+    const t = list.map(([w, o]) => ({ txt: tr(w, o), adj: !!CALC_ADJ[w] || PT_ADJLIKE.has(tr(w, o)) })).filter((x) => x.txt);
+    if (!t.length) return '';
+    let hi = t.length - 1; while (hi > 0 && t[hi].adj) hi--; // núcleo = último substantivo
+    let out = t[hi].txt; const trailingAdj = t.slice(hi + 1).map((x) => x.txt);
+    const front = [];
+    for (let i = hi - 1; i >= 0; i--) {
+      if (t[i].adj) out += ' ' + t[i].txt;
+      else if (PT_FRONT.has(t[i].txt)) front.unshift(t[i].txt);
+      else out += ' de ' + t[i].txt;
+    }
+    return [...front, out, ...trailingAdj].join(' ');
+  };
+  return segs.map(seg).reduce((acc, s, i) => (i === 0 ? s : `${acc} ${preps[i - 1]} ${s}`.trim()), '').trim();
 }
 function translateCalcWords(words0) {
   const words = words0.flatMap((w) => splitCompound(w.toLowerCase()).length > 1 ? splitCompound(w.toLowerCase()) : [w]).filter((w) => !/^calc$/i.test(w));
@@ -324,12 +381,12 @@ function translateCalcWords(words0) {
   let cut = 0; while (cut < afterAll.length && CALC_ADJ[afterAll[cut]]) cut++;
   const after = afterAll.slice(cut);
   const adjs = [...before.filter((w) => CALC_ADJ[w]), ...afterAll.slice(0, cut)].map((w) => CALC_ADJ[w]);
-  const nouns = before.map((w, i) => [w, words[i]]).filter(([w]) => !CALC_ADJ[w]).map(([w, o]) => tr(w, o));
-  if (mi < 0) return words.map((w, i) => (low[i] === 'per' ? 'por' : tr(low[i], w))).filter(Boolean).join(' ');
+  const nounsEn = before.map((w, i) => [w, words[i]]).filter(([w]) => !CALC_ADJ[w]);
+  if (mi < 0) return ptPhrase(words.map((w, i) => [low[i], w]), tr);
   let out = CALC_MAIN[low[mi]];
   if (adjs.length) out += ' ' + adjs.join(' ');
-  if (nouns.length) out += ` (${nouns.join(' ')})`;
-  if (after.length) out += ' ' + after.map((w) => (w === 'per' ? 'por' : tr(w, w))).filter(Boolean).join(' ');
+  if (nounsEn.length) out += ` (${ptPhrase(nounsEn, tr)})`;
+  if (after.length) out += ' ' + after.map((w) => PT_PREP[w] || tr(w, w)).filter(Boolean).join(' ');
   return out;
 }
 

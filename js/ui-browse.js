@@ -3,6 +3,13 @@ import { $, $$, esc, fmt, pct, gameText, DAMAGE_TYPES, ROLE_PT, ITEM_TAG_PT, tPT
 import { SLOTS, renderTooltip, prettyCalc } from './champion.js';
 import { evalCalc, dataValues, growth, STAT_LABELS } from './calc.js';
 import { prepareSide } from './engine.js';
+
+/** Nome interno traduzido, com o original do jogo no "title" (passar o mouse). */
+const ptName = (n) => {
+  const t = prettyCalc(String(n));
+  const nice = t && t !== n ? t.charAt(0).toUpperCase() + t.slice(1) : n;
+  return `<span class="int-name" title="${esc(n)}">${esc(nice)}</span>`;
+};
 import { itemStats, perkSource, perkRecord, SHARD_NAMES } from './gear.js';
 
 const typeBadge = (t) => `<span class="dt ${DAMAGE_TYPES[t]?.cls || ''}">${esc(DAMAGE_TYPES[t]?.label || t)}</span>`;
@@ -68,7 +75,7 @@ export class ChampionsView {
       const dvRows = dv.map((x) => {
         const vals = x.values ?? x.mValues ?? [];
         const show = slot === 'P' ? [vals[1] ?? vals[0]] : rankCols.map((r) => vals[r]);
-        return `<tr><td>${esc(x.name ?? x.mName)}</td>${show.map((v) => `<td class="num">${v == null ? '' : fmt(v, 3)}</td>`).join('')}</tr>`;
+        return `<tr><td>${ptName(x.name ?? x.mName)}</td>${show.map((v) => `<td class="num">${v == null ? '' : fmt(v, 3)}</td>`).join('')}</tr>`;
       }).join('');
       const calcNames = Object.keys(sl.src.calcs);
       return `<div class="spell"><img src="${sl.icon}" alt=""><div>
@@ -79,7 +86,8 @@ export class ChampionsView {
           <div class="scroll"><table class="result"><tr><th>Componente</th>${rankCols.map((r) => `<th class="num">${slot === 'P' ? 'base' : 'rank ' + r}</th>`).join('')}</tr>${valueRows}</table></div>` : ''}
         ${sl.rec ? `<details style="margin-top:.4rem"><summary>Dados internos (passiva oculta, valores que não aparecem no texto)</summary>
           ${dvRows ? `<div class="scroll"><table class="result"><tr><th>Valor</th>${(slot === 'P' ? [1] : rankCols).map((r) => `<th class="num">${slot === 'P' ? '' : 'rank ' + r}</th>`).join('')}</tr>${dvRows}</table></div>` : '<p class="muted">Sem valores nomeados.</p>'}
-          <p class="muted">Fórmulas: ${calcNames.map((n) => `<code>${esc(n)}</code>`).join(', ') || 'nenhuma'}</p>
+          <p class="muted">Fórmulas: ${calcNames.map(ptName).join(', ') || 'nenhuma'}</p>
+          <p class="muted small-note">Passe o mouse num nome para ver o original do jogo.</p>
           <dl class="kv">${sl.extra?.castTime != null ? `<dt>Tempo de conjuração</dt><dd>${fmt(sl.extra.castTime, 3)}s</dd>` : ''}${sl.extra?.missileSpeed ? `<dt>Velocidade do projétil</dt><dd>${fmt(sl.extra.missileSpeed)}</dd>` : ''}</dl>
         </details>` : '<p class="muted">Sem dados do CommunityDragon para esta habilidade neste patch.</p>'}
       </div></div>`;
@@ -145,8 +153,8 @@ export class ItemsView {
       <div style="margin-top:.3rem">${gameText((it.description || '').replace(/<stats>[\s\S]*?<\/stats>/i, ''))}</div>
       ${reg ? `<div style="margin-top:.3rem">${(reg.procs || []).map((p) => `<span class="pill">no painel: ${esc(p.label)} ${typeBadge(p.type)}</span>`).join(' ')}${(reg.buffs || []).map((b) => `<span class="pill">estado: ${esc(b.label)}</span>`).join(' ')}</div>` : ''}
       ${dv && Object.keys(dv).length ? `<details style="margin-top:.3rem"><summary>Dados internos</summary>
-        <dl class="kv">${Object.entries(dv).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${Array.isArray(v) ? v.map((x) => fmt(x, 3)).join(' / ') : fmt(v, 3)}</dd>`).join('')}</dl>
-        ${calcs.length ? `<p class="muted">Fórmulas: ${calcs.map((n) => `<code>${esc(n)}</code>`).join(', ')}</p>` : ''}</details>` : ''}
+        <dl class="kv">${Object.entries(dv).map(([k, v]) => `<dt>${ptName(k)}</dt><dd>${Array.isArray(v) ? v.map((x) => fmt(x, 3)).join(' / ') : fmt(v, 3)}</dd>`).join('')}</dl>
+        ${calcs.length ? `<p class="muted">Fórmulas: ${calcs.map(ptName).join(', ')}</p>` : ''}</details>` : ''}
     </div></div>`;
   }
 }
@@ -166,13 +174,13 @@ export class RunesView {
         <div>${gameText(r.longDesc || r.shortDesc)}</div>
         ${reg?.procs ? `<div>${reg.procs.map((p) => `<span class="pill">no painel: ${esc(p.label)} ${typeBadge(p.type)}</span>`).join(' ')}</div>` : ''}
         ${reg?.amp ? '<span class="pill">amplificador de dano no painel</span>' : ''}${reg?.stats ? '<span class="pill">atributos no painel</span>' : ''}
-        ${src && Object.keys(src.dv).length ? `<details><summary>Dados internos</summary><dl class="kv">${Object.entries(src.dv).filter(([k]) => !k.startsWith('{')).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${fmt(Number(v), 3)}</dd>`).join('')}</dl>
-          ${Object.keys(src.calcs).length ? `<p class="muted">Fórmulas: ${Object.keys(src.calcs).filter((n) => !n.startsWith('{')).map((n) => `<code>${esc(n)}</code>`).join(', ')}</p>` : ''}</details>` : ''}
+        ${src && Object.keys(src.dv).length ? `<details><summary>Dados internos</summary><dl class="kv">${Object.entries(src.dv).filter(([k]) => !k.startsWith('{')).map(([k, v]) => `<dt>${ptName(k)}</dt><dd>${fmt(Number(v), 3)}</dd>`).join('')}</dl>
+          ${Object.keys(src.calcs).length ? `<p class="muted">Fórmulas: ${Object.keys(src.calcs).filter((n) => !n.startsWith('{')).map(ptName).join(', ')}</p>` : ''}</details>` : ''}
       </div></div>`;
     };
     const shards = env.shardRows.map((row) => `<div><b>${esc(row.label || 'Fragmento')}</b>: ${row.perks.map((id) => {
       const src = perkSource(env.perksBin, id);
-      const vals = src ? Object.entries(src.dv).filter(([k]) => !k.startsWith('{')).map(([k, v]) => `${k} ${fmt(Number(v), 2)}`).join(', ') : '';
+      const vals = src ? Object.entries(src.dv).filter(([k]) => !k.startsWith('{')).map(([k, v]) => `${prettyCalc(k)} ${fmt(Number(v), 2)}`).join(', ') : '';
       return `<span class="pill">${esc(SHARD_NAMES[id] || id)}${vals ? ` (${esc(vals)})` : ''}</span>`;
     }).join(' ')}</div>`).join('');
     this.root.innerHTML = `

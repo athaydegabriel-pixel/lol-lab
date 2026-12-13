@@ -244,3 +244,59 @@ summary { cursor: pointer; color: var(--gold); font-weight: 600; }
 .pill { display: inline-block; font-size: .75rem; border: 1px solid var(--line); border-radius: 10px; padding: 0 .5rem; color: var(--muted); }
 .spinner { display: inline-block; width: 12px; height: 12px; border: 2px solid var(--muted); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---- barra fixa do Counter (campeões + habilidades) ---- */
+.counter-bar { position: sticky; top: 0; z-index: 30; background: rgba(11,16,22,.96); backdrop-filter: blur(4px); padding: .45rem 0; border-bottom: 1px solid var(--line); margin-bottom: .6rem; }
+.head { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: .3rem .5rem; }
+.head.A { border-left: 3px solid var(--blue); } .head.B { border-left: 3px solid var(--red); }
+.head .champ-btn img { width: 40px; height: 40px; border-radius: 6px; }
+.head .champ-btn { padding: .15rem .35rem; }
+.head .lane { margin-left: auto; }
+.abils { display: flex; gap: .25rem; }
+.abil { position: relative; display: inline-block; outline: none; }
+.abil img { width: 34px; height: 34px; border-radius: 5px; border: 1px solid var(--line); display: block; }
+.abil:hover img, .abil:focus img { border-color: var(--gold); }
+.abil-key { position: absolute; bottom: -2px; right: -2px; font-size: .62rem; background: #0b1016; border: 1px solid var(--line); border-radius: 3px; padding: 0 .2rem; color: var(--gold); line-height: 1.2; }
+.abil-key small { color: var(--text); margin-left: .15rem; }
+.abil-tip { display: none; position: absolute; top: 40px; left: 0; width: min(440px, 80vw); z-index: 50; background: #101922; border: 1px solid var(--gold); border-radius: 8px; padding: .6rem; box-shadow: 0 8px 24px rgba(0,0,0,.6); font-size: .8rem; color: var(--text); }
+.abil-tip.right { left: auto; right: 0; }
+.abil:hover .abil-tip, .abil:focus .abil-tip { display: block; }
+.tip-desc { color: var(--muted); margin: .3rem 0; }
+.tip-meta { color: var(--muted); font-size: .75rem; margin-top: .3rem; }
+.tip-table { border-collapse: collapse; width: 100%; margin-top: .3rem; }
+.tip-table th, .tip-table td { border-bottom: 1px solid var(--line); padding: .15rem .3rem; text-align: right; }
+.tip-table th:first-child, .tip-table td:first-child { text-align: left; color: var(--muted); }
+
+/* ---- cenário: um cartão por golpe ---- */
+.step-card { border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 8px; padding: .4rem .5rem; margin: .4rem 0; background: #0f171f; }
+.step-card.actor-B { border-left-color: var(--red); }
+.step-ctrl { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.step-ctrl input[type=number] { width: 48px; }
+.step-card .ico-btn { width: 36px; height: 36px; padding: 0; border-radius: 6px; overflow: hidden; position: relative; }
+.step-card .ico-btn img { width: 100%; height: 100%; display: block; }
+.step-card.actor-A .ico-btn.actor { border-color: var(--blue); } .step-card.actor-B .ico-btn.actor { border-color: var(--red); }
+.step-card .ico-btn.act { border-color: var(--gold); }
+.step-card .ico-btn:disabled { opacity: 1; cursor: default; }
+.ico-btn.tgt.spirit img { filter: hue-rotate(120deg) saturate(1.6) brightness(1.2); }
+.spirit-tag { position: absolute; bottom: 0; left: 0; right: 0; font-size: .5rem; background: rgba(40,200,150,.85); color: #000; text-align: center; }
+.act-name { font-weight: 600; max-width: 230px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chip { display: inline-flex; align-items: center; gap: .25rem; padding: .1rem .4rem .1rem .1rem; border-radius: 14px; font-size: .75rem; }
+.chip img { width: 22px; height: 22px; border-radius: 50%; }
+.chip.off { opacity: .5; }
+.step-res { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .3rem; padding-left: 1.8rem; }
+.res-num { font-size: 1rem; } .res-num b { color: var(--gold); font-size: 1.1rem; }
+.res-hp { min-width: 180px; flex: 1 1 180px; max-width: 320px; }
+.step-extra { padding-left: 1.8rem; font-size: .82rem; margin-top: .2rem; }
+.step-det { margin-top: .35rem; padding: .2rem .5rem; }
+.step-det summary { font-size: .78rem; font-weight: 500; }
+.comp-table { font-size: .8rem; }
+.scen-total { display: flex; flex-direction: column; gap: .3rem; margin-top: .6rem; padding-top: .5rem; border-top: 2px solid var(--line); font-weight: 600; }
+
+/* ---- aba Atualizações ---- */
+.upd-list { display: flex; flex-wrap: wrap; gap: .3rem; }
+.upd-list button.on { border-color: var(--gold); color: var(--gold); }
+.diff-up { color: #6fd08c; } .diff-down { color: #ff7a7a; }
+.upd-sec { margin-top: .8rem; }
+.upd-row { display: grid; grid-template-columns: 36px 1fr; gap: .5rem; padding: .35rem 0; border-bottom: 1px solid var(--line); align-items: start; }
+.upd-row img { width: 36px; height: 36px; border-radius: 6px; }
+.upd-row ul { margin: .15rem 0 0 1rem; padding: 0; font-size: .85rem; }
