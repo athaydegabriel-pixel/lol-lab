@@ -66,19 +66,65 @@ main { padding: 1rem 1.2rem 2rem; max-width: 1500px; margin: 0 auto; }
 .side.B .side-title .tag { background: var(--red); }
 .champ-pick { display: flex; align-items: center; gap: .6rem; }
 .champ-pick img { width: 56px; height: 56px; border-radius: 8px; border: 1px solid var(--line); }
-.champ-pick input { width: 220px; }
+.champ-btn { display: flex; align-items: center; gap: .6rem; background: transparent; border: 1px solid transparent; border-radius: 8px; padding: .2rem .5rem .2rem .2rem; text-align: left; color: inherit; cursor: pointer; min-width: 0; }
+.champ-btn:hover { border-color: var(--gold, #c8aa6e); background: var(--panel-2); }
+.champ-btn b { font-size: 1.05rem; }
+.champ-btn .swap { font-size: .75rem; color: var(--gold, #c8aa6e); margin-left: .3rem; }
 
 .ranks { display: grid; grid-template-columns: repeat(4, auto); gap: .3rem .8rem; }
 .ranks label { display: flex; align-items: center; gap: .35rem; }
-.items { display: grid; grid-template-columns: repeat(3, 1fr); gap: .4rem; }
-.item-slot { display: flex; align-items: center; gap: .35rem; background: var(--panel-2); border: 1px solid var(--line); border-radius: 6px; padding: .25rem; }
-.item-slot img { width: 30px; height: 30px; border-radius: 4px; }
-.item-slot input { flex: 1; min-width: 0; border: none; background: transparent; padding: .2rem; }
-.item-slot .ph { width: 30px; height: 30px; border-radius: 4px; background: #0d141b; border: 1px dashed var(--line); }
+.items { display: flex; flex-wrap: wrap; gap: .45rem; }
+.item-slot { position: relative; width: 48px; height: 48px; flex: 0 0 48px; }
+.item-btn { width: 48px; height: 48px; padding: 0; border-radius: 6px; border: 1px solid var(--line); background: #0d141b; cursor: pointer; overflow: hidden; display: grid; place-items: center; }
+.item-btn:hover { border-color: var(--gold, #c8aa6e); }
+.item-btn img { width: 100%; height: 100%; display: block; }
+.item-btn .plus { color: var(--muted, #7d8a96); font-size: 1.3rem; }
+.item-slot:not(.full) .item-btn { border-style: dashed; }
+.item-x { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; padding: 0; line-height: 16px; font-size: .8rem; border-radius: 50%; border: 1px solid var(--line); background: #1a232d; color: #fff; cursor: pointer; display: none; }
+.item-slot:hover .item-x, .item-x:focus { display: block; }
+.item-names { font-size: .8rem; margin-top: .3rem; overflow-wrap: anywhere; }
 
-.runes-edit { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
-.runes-edit select { width: 100%; }
-.runes-edit .col > * + * { margin-top: .3rem; }
+/* runas no estilo do jogo */
+.rune-sum { display: inline-flex; align-items: center; gap: .3rem; margin-left: .4rem; vertical-align: middle; }
+.rune-sum img { width: 22px; height: 22px; }
+.rune-sum img.sm { width: 16px; height: 16px; }
+.rune-page { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: .8rem; margin-top: .5rem;
+  background: radial-gradient(ellipse at top, #16202c, #0b1017); border: 1px solid var(--line); border-radius: 8px; padding: .7rem; }
+.rune-tree { border-left: 2px solid var(--tc); padding-left: .6rem; min-width: 0; }
+.tree-head { display: flex; align-items: center; gap: .4rem; color: var(--tc); margin-bottom: .3rem; }
+.tree-head img { width: 26px; height: 26px; }
+.style-row { display: flex; gap: .3rem; margin-bottom: .4rem; flex-wrap: wrap; }
+.style-ic { width: 30px; height: 30px; padding: 3px; border-radius: 50%; border: 1px solid var(--line); background: #0d141b; cursor: pointer; opacity: .55; }
+.style-ic img { width: 100%; height: 100%; }
+.style-ic.on { opacity: 1; border-color: var(--tc); box-shadow: 0 0 6px var(--tc); }
+.style-ic:disabled { opacity: .15; cursor: not-allowed; }
+.style-ic:not(:disabled):hover { opacity: 1; }
+.rune-label { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--tc); margin: .35rem 0 .15rem; }
+.rune-row { display: flex; justify-content: space-around; align-items: center; gap: .25rem; padding: .3rem 0; border-bottom: 1px solid #1c2733; }
+.rune-ic { width: 36px; height: 36px; padding: 0; border-radius: 50%; border: 2px solid transparent; background: transparent; cursor: pointer; filter: grayscale(1) brightness(.6); transition: filter .1s; }
+.rune-ic img { width: 100%; height: 100%; border-radius: 50%; }
+.rune-ic.lg { width: 52px; height: 52px; border: none; }
+.rune-ic.sm { width: 30px; height: 30px; }
+.rune-ic:hover { filter: grayscale(.3) brightness(.9); }
+.rune-ic.on { filter: none; border-color: var(--tc); box-shadow: 0 0 8px var(--tc); }
+.rune-ic.lg.on { box-shadow: none; filter: drop-shadow(0 0 6px var(--tc)); }
+.shard-row { justify-content: flex-start; gap: .7rem; padding-left: .4rem; }
+.shard-ic { width: 26px; height: 26px; padding: 3px; border-radius: 50%; border: 1px solid #3a4652; background: #0d141b; cursor: pointer; opacity: .45; }
+.shard-ic img { width: 100%; height: 100%; }
+.shard-ic.on { opacity: 1; border-color: #c8aa6e; box-shadow: 0 0 5px #c8aa6e; }
+.rune-chosen { font-size: .75rem; margin-top: .35rem; }
+
+/* janela de escolha (campeão / item) */
+.picker-overlay { position: fixed; inset: 0; background: rgba(0, 0, 0, .65); z-index: 50; display: grid; place-items: center; padding: 1rem; }
+.picker { background: var(--panel, #111a23); border: 1px solid var(--line); border-radius: 10px; width: min(900px, 100%); max-height: 85vh; display: flex; flex-direction: column; }
+.picker-head { display: flex; gap: .5rem; align-items: center; padding: .7rem; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.picker-head h3 { margin: 0 .5rem 0 0; }
+.picker-search { flex: 1; min-width: 160px; }
+.picker-grid { overflow: auto; padding: .7rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(86px, 1fr)); gap: .5rem; }
+.pick { display: flex; flex-direction: column; align-items: center; gap: .2rem; padding: .35rem .2rem; background: transparent; border: 1px solid transparent; border-radius: 6px; color: inherit; cursor: pointer; font-size: .75rem; text-align: center; }
+.pick:hover, .pick:focus { border-color: var(--gold, #c8aa6e); background: var(--panel-2); }
+.pick img { width: 52px; height: 52px; border-radius: 6px; }
+.pick small { color: var(--muted, #7d8a96); }
 
 .stats-table { width: 100%; border-collapse: collapse; font-size: .85rem; }
 .stats-table td, .stats-table th { padding: .2rem .35rem; border-bottom: 1px solid #1c2733; text-align: right; }

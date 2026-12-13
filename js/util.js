@@ -85,3 +85,18 @@ export const DAMAGE_TYPES = {
   true: { label: 'Verdadeiro', cls: 'dt-true' },
   adaptive: { label: 'Adaptativo', cls: 'dt-adaptive' },
 };
+
+/** Traduções das etiquetas que o Data Dragon só entrega em inglês. */
+export const ROLE_PT = {
+  Fighter: 'Lutador', Tank: 'Tanque', Mage: 'Mago', Assassin: 'Assassino', Marksman: 'Atirador', Support: 'Suporte',
+};
+export const ITEM_TAG_PT = {
+  Active: 'Ativo', Armor: 'Armadura', ArmorPenetration: 'Penetração de Armadura', AttackSpeed: 'Velocidade de Ataque',
+  Aura: 'Aura', Boots: 'Botas', Consumable: 'Consumível', CooldownReduction: 'Aceleração de Habilidade', AbilityHaste: 'Aceleração de Habilidade',
+  CriticalStrike: 'Acerto Crítico', Damage: 'Dano de Ataque', GoldPer: 'Renda de Ouro', Health: 'Vida', HealthRegen: 'Regeneração de Vida',
+  Jungle: 'Selva', Lane: 'Rota', LifeSteal: 'Roubo de Vida', MagicPenetration: 'Penetração Mágica', MagicResist: 'Resistência Mágica',
+  Mana: 'Mana', ManaRegen: 'Regeneração de Mana', Movement: 'Velocidade de Movimento', NonbootsMovement: 'Velocidade de Movimento (sem botas)',
+  OnHit: 'Efeito ao Acertar', Slow: 'Lentidão', SpellBlock: 'Resistência Mágica', SpellDamage: 'Poder de Habilidade',
+  SpellVamp: 'Omnivampirismo', Stealth: 'Invisibilidade', Tenacity: 'Tenacidade', Trinket: 'Amuleto', Vision: 'Visão',
+};
+export const tPT = (map, key) => map[key] || key;

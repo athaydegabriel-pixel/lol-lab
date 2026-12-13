@@ -1,5 +1,12 @@
 // Painel 1 contra 1: dois campeões, itens, runas, estados, visão geral e sequência de cenário.
-import { $, $$, esc, fmt, pct, gameText, DAMAGE_TYPES, clamp } from './util.js';
+import { $, $$, esc, fmt, pct, gameText, DAMAGE_TYPES, clamp, stripTags, ROLE_PT, ITEM_TAG_PT, tPT } from './util.js';
+import { openPicker } from './picker.js';
+
+const SHARD_ICON = {
+  5008: 'StatModsAdaptiveForceIcon', 5005: 'StatModsAttackSpeedIcon', 5007: 'StatModsCDRScalingIcon', 5010: 'StatModsMovementSpeedIcon',
+  5001: 'StatModsHealthPlusIcon', 5011: 'StatModsHealthScalingIcon', 5013: 'StatModsTenacityIcon', 5002: 'StatModsArmorIcon', 5003: 'StatModsMagicResIcon',
+};
+const shardImg = (id) => `https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/${SHARD_ICON[id] || 'StatModsAdaptiveForceIcon'}.png`;
 import { prepareSide, overview, simulate, defenseOf, buffValues, SOURCE_LABEL } from './engine.js';
 import { renderTooltip, SLOTS } from './champion.js';
 import { shardRows, SHARD_NAMES } from './gear.js';
@@ -100,12 +107,7 @@ export class Panel {
     this.build();
     const A = this.sides.A; const B = this.sides.B;
     const env = this.env;
-    const champOpts = Object.values(env.champList).map((c) => `<option value="${esc(c.name)}">`).join('');
-    const itemOpts = [...new Set(Object.values(env.allItems).map((it) => it.name))]
-      .sort((a, b) => a.localeCompare(b, 'pt')).map((n) => `<option value="${esc(n)}">`).join('');
     this.root.innerHTML = `
-      <datalist id="dl-champs">${champOpts}</datalist>
-      <datalist id="dl-items">${itemOpts}</datalist>
       <div class="grid2">
         ${this.sideHTML(A)}
         ${this.sideHTML(B)}
@@ -141,10 +143,12 @@ export class Panel {
     };
     const itemSlot = (i) => {
       const id = st.items[i]; const it = id && env.allItems[id];
-      return `<div class="item-slot">${it ? `<img src="${env.patch.img.item(id)}" alt="" title="${esc(it.name)}">` : '<span class="ph"></span>'}
-        <input list="dl-items" data-side="${k}" data-item="${i}" value="${it ? esc(it.name) : ''}" placeholder="item ${i + 1}">
-        ${id ? `<button class="small ghost" data-side="${k}" data-item-clear="${i}" title="remover">×</button>` : ''}</div>`;
+      return `<div class="item-slot ${it ? 'full' : ''}">
+        <button class="item-btn" data-side="${k}" data-item-pick="${i}" title="${it ? esc(it.name) + ' — clique para trocar' : 'Escolher item ' + (i + 1)}">
+          ${it ? `<img src="${env.patch.img.item(id)}" alt="${esc(it.name)}">` : '<span class="plus">+</span>'}</button>
+        ${it ? `<button class="item-x" data-side="${k}" data-item-clear="${i}" title="Remover ${esc(it.name)}">×</button>` : ''}</div>`;
     };
+    const itemNames = st.items.map((id) => env.allItems[id]?.name).filter(Boolean);
     const statRows = [
       ['Vida', b.hp, t.hp - b.hp, t.hp], ['Mana', b.mana, t.mana - b.mana, t.mana], ['Dano de Ataque', b.ad, t.ad - b.ad, t.ad],
       ['Poder de Habilidade', 0, t.ap, t.ap], ['Armadura', b.armor, t.armor - b.armor, t.armor], ['Resistência Mágica', b.mr, t.mr - b.mr, t.mr],
@@ -157,8 +161,10 @@ export class Panel {
       <div class="side-title row spread">
         <div class="champ-pick">
           <span class="tag">${k === 'A' ? 'Seu campeão' : 'Inimigo'}</span>
-          <img src="${env.patch.img.champ(m.dd.image.full)}" alt="">
-          <div><input list="dl-champs" data-side="${k}" data-champ value="${esc(m.name)}"><div class="muted">${esc(m.title)} · ${m.isRanged ? 'longo alcance' : 'corpo a corpo'}</div></div>
+          <button class="champ-btn" data-side="${k}" data-champ-pick title="Trocar campeão">
+            <img src="${env.patch.img.champ(m.dd.image.full)}" alt="">
+            <span><b>${esc(m.name)}</b> <span class="swap">trocar ▾</span><br><span class="muted">${esc(m.title)} · ${m.isRanged ? 'longo alcance' : 'corpo a corpo'}</span></span>
+          </button>
         </div>
       </div>
       <hr class="sep">
@@ -172,7 +178,8 @@ export class Panel {
       </div>
       <h4 style="margin-top:.8rem">Itens</h4>
       <div class="items">${[0, 1, 2, 3, 4, 5].map(itemSlot).join('')}</div>
-      <details style="margin-top:.7rem"><summary>Runas</summary>${this.runesHTML(s)}</details>
+      <div class="muted item-names">${itemNames.length ? itemNames.map(esc).join(' · ') : 'Clique num quadrado para escolher um item.'}</div>
+      <details style="margin-top:.7rem" ${this.runesOpen?.[k] ? 'open' : ''} data-runes-box="${k}"><summary>Runas ${this.runeSummary(s)}</summary>${this.runesHTML(s)}</details>
       <details open><summary>Estado e defesa</summary>${this.stateHTML(s, def)}</details>
       <details open><summary>Atributos (nível ${s.level})</summary>
         <table class="stats-table">
@@ -193,21 +200,47 @@ export class Panel {
     </div>`;
   }
 
+  /** Ícones pequenos das runas escolhidas, mostrados no título da seção. */
+  runeSummary(s) {
+    const r = this.state[s.key].runes; const trees = this.env.trees; const img = this.env.patch.img.rune;
+    const find = (id) => trees.flatMap((t) => t.slots.flatMap((sl) => sl.runes)).find((x) => x.id === Number(id));
+    const ks = find(r.keystone); const sec = trees.find((t) => t.id === Number(r.secondaryStyle));
+    return `<span class="rune-sum">${ks ? `<img src="${img(ks.icon)}" alt="" title="${esc(ks.name)}">` : ''}${sec ? `<img class="sm" src="${img(sec.icon)}" alt="" title="${esc(sec.name)}">` : ''}
+      <span class="muted">${esc(ks?.name || '')}${sec ? ' + ' + esc(sec.name) : ''}</span></span>`;
+  }
+
   runesHTML(s) {
-    const k = s.key; const r = this.state[k].runes; const trees = this.env.trees;
+    const k = s.key; const r = this.state[k].runes; const trees = this.env.trees; const img = this.env.patch.img.rune;
     const pri = trees.find((t) => t.id === Number(r.primaryStyle)); const sec = trees.find((t) => t.id === Number(r.secondaryStyle));
-    const sel = (attr, opts, cur) => `<select data-side="${k}" ${attr}>${opts.map((o) => `<option value="${o.id}" ${Number(cur) === o.id ? 'selected' : ''}>${esc(o.name)}</option>`).join('')}</select>`;
-    const secOpts = sec.slots.slice(1).flatMap((sl, row) => sl.runes.map((x) => ({ id: x.id, name: `${x.name} (linha ${row + 1})` })));
+    const tip = (x) => esc(`${x.name}\n\n${stripTags(x.shortDesc || x.longDesc || '')}`);
+    const runeBtn = (x, on, attrs, size = '') => `<button class="rune-ic ${size} ${on ? 'on' : ''}" data-side="${k}" ${attrs} title="${tip(x)}"><img src="${img(x.icon)}" alt="${esc(x.name)}"></button>`;
+    const styleRow = (field, cur, exclude) => `<div class="style-row">${trees.map((t) => {
+      const dis = exclude && t.id === exclude;
+      return `<button class="style-ic ${t.id === Number(cur) ? 'on' : ''}" data-side="${k}" data-rune-style="${field}" data-id="${t.id}" ${dis ? 'disabled' : ''} title="${esc(t.name)}${dis ? ' (já é a principal)' : ''}"><img src="${img(t.icon)}" alt="${esc(t.name)}"></button>`;
+    }).join('')}</div>`;
+    const priRows = [1, 2, 3].map((i) => `<div class="rune-row">${pri.slots[i].runes.map((x) => runeBtn(x, Number(r.primary[i - 1]) === x.id, `data-rune-pick="primary" data-idx="${i - 1}" data-id="${x.id}"`)).join('')}</div>`).join('');
+    const secIds = (r.secondary || []).map(Number);
+    const secRows = sec.slots.slice(1).map((sl, row) => `<div class="rune-row">${sl.runes.map((x) => runeBtn(x, secIds.includes(x.id), `data-rune-pick="secondary" data-row="${row}" data-id="${x.id}"`, 'sm')).join('')}</div>`).join('');
     const srows = this.env.shardRows;
-    return `<div class="runes-edit" style="margin-top:.5rem">
-      <div class="col"><label>Árvore principal</label>${sel('data-rune="primaryStyle"', trees, r.primaryStyle)}
-        <label>Runa-chave</label>${sel('data-rune="keystone"', pri.slots[0].runes, r.keystone)}
-        ${[1, 2, 3].map((i) => sel(`data-rune="primary" data-idx="${i - 1}"`, pri.slots[i].runes, r.primary[i - 1])).join('')}
+    const shardRowsHTML = srows.map((row, i) => `<div class="rune-row shard-row">${row.perks.map((id) => `<button class="shard-ic ${Number(r.shards[i]) === id ? 'on' : ''}" data-side="${k}" data-rune-pick="shards" data-idx="${i}" data-id="${id}" title="${esc((row.label ? row.label + ': ' : '') + (SHARD_NAMES[id] || id))}"><img src="${shardImg(id)}" alt="${esc(SHARD_NAMES[id] || id)}"></button>`).join('')}</div>`).join('');
+    const chosenName = (id) => trees.flatMap((t) => t.slots.flatMap((sl) => sl.runes)).find((x) => x.id === Number(id))?.name || '';
+    return `<div class="rune-page">
+      <div class="rune-tree pri" style="--tc:${treeColor(pri.id)}">
+        <div class="tree-head"><img src="${img(pri.icon)}" alt=""><b>${esc(pri.name)}</b></div>
+        ${styleRow('primaryStyle', pri.id)}
+        <div class="rune-label">Runa essencial</div>
+        <div class="rune-row keystones">${pri.slots[0].runes.map((x) => runeBtn(x, Number(r.keystone) === x.id, `data-rune-pick="keystone" data-id="${x.id}"`, 'lg')).join('')}</div>
+        ${priRows}
+        <div class="rune-chosen muted">${[r.keystone, ...r.primary].map(chosenName).filter(Boolean).map(esc).join(' · ')}</div>
       </div>
-      <div class="col"><label>Árvore secundária</label>${sel('data-rune="secondaryStyle"', trees.filter((t) => t.id !== pri.id), r.secondaryStyle)}
-        ${[0, 1].map((i) => sel(`data-rune="secondary" data-idx="${i}"`, secOpts, r.secondary[i])).join('')}
-        <label>Fragmentos</label>
-        ${srows.map((row, i) => sel(`data-rune="shards" data-idx="${i}"`, row.perks.map((id) => ({ id, name: `${row.label ? row.label + ': ' : ''}${SHARD_NAMES[id] || id}` })), r.shards[i])).join('')}
+      <div class="rune-tree sec" style="--tc:${treeColor(sec.id)}">
+        <div class="tree-head"><img src="${img(sec.icon)}" alt=""><b>${esc(sec.name)}</b></div>
+        ${styleRow('secondaryStyle', sec.id, pri.id)}
+        <div class="rune-label">Secundária: escolha 2 de linhas diferentes</div>
+        ${secRows}
+        <div class="rune-label">Fragmentos</div>
+        ${shardRowsHTML}
+        <div class="rune-chosen muted">${secIds.map(chosenName).filter(Boolean).map(esc).join(' · ')}<br>${srows.map((row, i) => esc(SHARD_NAMES[r.shards[i]] || '')).join(' · ')}</div>
       </div>
     </div>`;
   }
@@ -330,16 +363,64 @@ export class Panel {
   bind() {
     const root = this.root; const app = this.app; const S = this.state;
     const changed = () => app.saveAndRender();
-    const findItem = (name) => Object.entries(this.env.allItems).find(([, it]) => it.name.toLowerCase() === name.trim().toLowerCase())?.[0];
+    const env = this.env;
 
-    $$('[data-champ]', root).forEach((el) => el.addEventListener('change', async () => {
-      const c = Object.values(this.env.champList).find((x) => x.name.toLowerCase() === el.value.trim().toLowerCase() || x.id.toLowerCase() === el.value.trim().toLowerCase());
-      if (!c) { el.value = this.sides[el.dataset.side].model.name; return; }
+    $$('[data-champ-pick]', root).forEach((el) => el.addEventListener('click', () => {
       const k = el.dataset.side;
-      S[k].champ = c.id; S[k].buffsOn = [];
-      this.root.querySelector(`.side.${k}`)?.insertAdjacentHTML('afterbegin', '<div class="muted"><span class="spinner"></span> carregando…</div>');
-      this.sides[k] = { model: await app.model(c.id) };
-      S[k].ranks = autoRanks(S[k].level, this.sides[k].model);
+      const list = Object.values(env.champList).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+      const roles = [...new Set(list.flatMap((c) => c.tags))].sort((a, b) => tPT(ROLE_PT, a).localeCompare(tPT(ROLE_PT, b), 'pt'));
+      openPicker({
+        title: k === 'A' ? 'Escolha o seu campeão' : 'Escolha o campeão inimigo', placeholder: 'Buscar campeão…',
+        entries: list.map((c) => ({ id: c.id, name: c.name, img: env.patch.img.champ(c.image.full), tags: c.tags })),
+        filters: roles.map((r) => ({ value: r, label: tPT(ROLE_PT, r) })),
+        onPick: async (id) => {
+          S[k].champ = id; S[k].buffsOn = [];
+          this.root.querySelector(`.side.${k}`)?.insertAdjacentHTML('afterbegin', '<div class="muted"><span class="spinner"></span> carregando…</div>');
+          this.sides[k] = { model: await app.model(id) };
+          S[k].ranks = autoRanks(S[k].level, this.sides[k].model);
+          changed();
+        },
+      });
+    }));
+    $$('[data-item-pick]', root).forEach((el) => el.addEventListener('click', () => {
+      const k = el.dataset.side; const i = Number(el.dataset.itemPick);
+      const list = Object.entries(env.allItems).sort((a, b) => (b[1].into?.length ? 0 : 1) - (a[1].into?.length ? 0 : 1) || a[1].name.localeCompare(b[1].name, 'pt'));
+      const seen = new Set();
+      const entries = list.filter(([, it]) => (seen.has(it.name) ? false : seen.add(it.name))).map(([id, it]) => ({
+        id, name: it.name, img: env.patch.img.item(id), sub: `${it.gold.total} de ouro`,
+        tags: [...(it.tags || []).map((t) => tPT(ITEM_TAG_PT, t)), ...(!it.into || !it.into.length ? ['__final'] : [])],
+      }));
+      const tags = [...new Set(list.flatMap(([, it]) => (it.tags || []).map((t) => tPT(ITEM_TAG_PT, t))))].sort((a, b) => a.localeCompare(b, 'pt'));
+      openPicker({
+        title: `Item ${i + 1} — ${this.sides[k].model.name}`, placeholder: 'Buscar item…', entries,
+        filters: [{ value: '__final', label: 'Só itens finais' }, ...tags.map((t) => ({ value: t, label: t }))],
+        onPick: (id) => { S[k].items[i] = id; changed(); },
+      });
+    }));
+    $$('[data-runes-box]', root).forEach((el) => el.addEventListener('toggle', () => { (this.runesOpen ||= {})[el.dataset.runesBox] = el.open; }));
+    $$('[data-rune-style]', root).forEach((el) => el.addEventListener('click', () => {
+      const r = S[el.dataset.side].runes; const f = el.dataset.runeStyle; const v = Number(el.dataset.id);
+      if (Number(r[f]) === v) return;
+      if (f === 'primaryStyle') {
+        if (Number(r.secondaryStyle) === v) { r.secondaryStyle = Number(r.primaryStyle); r.secondary = []; }
+        r.primaryStyle = v; r.keystone = null; r.primary = [];
+      } else { r.secondaryStyle = v; r.secondary = []; }
+      changed();
+    }));
+    $$('[data-rune-pick]', root).forEach((el) => el.addEventListener('click', () => {
+      const r = S[el.dataset.side].runes; const f = el.dataset.runePick; const v = Number(el.dataset.id);
+      if (f === 'keystone') r.keystone = v;
+      else if (f === 'primary' || f === 'shards') { r[f] = [...(r[f] || [])]; r[f][Number(el.dataset.idx)] = v; }
+      else if (f === 'secondary') {
+        // Como no jogo: 2 runas de linhas diferentes; escolher numa 3ª linha substitui a mais antiga.
+        const sec = env.trees.find((t) => t.id === Number(r.secondaryStyle));
+        const rowOf = (id) => sec.slots.findIndex((s) => s.runes.some((x) => x.id === Number(id)));
+        let cur = (r.secondary || []).map(Number).filter(Boolean);
+        if (cur.includes(v)) return;
+        const same = cur.findIndex((id) => rowOf(id) === rowOf(v));
+        if (same >= 0) cur[same] = v; else { cur.push(v); if (cur.length > 2) cur = cur.slice(-2); }
+        r.secondary = cur;
+      }
       changed();
     }));
     $$('[data-level]', root).forEach((el) => el.addEventListener('change', () => {
@@ -348,25 +429,7 @@ export class Panel {
     }));
     $$('[data-rank]', root).forEach((el) => el.addEventListener('change', () => { S[el.dataset.side].ranks[el.dataset.rank] = Number(el.value); changed(); }));
     $$('[data-autorank]', root).forEach((el) => el.addEventListener('click', () => { const k = el.dataset.side; S[k].ranks = autoRanks(S[k].level, this.sides[k].model); changed(); }));
-    $$('[data-item]', root).forEach((el) => el.addEventListener('change', () => {
-      const id = findItem(el.value); const k = el.dataset.side;
-      S[k].items[Number(el.dataset.item)] = id || ''; changed();
-    }));
     $$('[data-item-clear]', root).forEach((el) => el.addEventListener('click', () => { S[el.dataset.side].items[Number(el.dataset.itemClear)] = ''; changed(); }));
-    $$('[data-rune]', root).forEach((el) => el.addEventListener('change', () => {
-      const r = S[el.dataset.side].runes; const f = el.dataset.rune; const v = Number(el.value);
-      if (el.dataset.idx != null) { r[f] = [...(r[f] || [])]; r[f][Number(el.dataset.idx)] = v; } else r[f] = v;
-      if (f === 'primaryStyle') { r.keystone = null; r.primary = []; }
-      if (f === 'secondaryStyle') r.secondary = [];
-      if (f === 'secondary') {
-        // não permite duas runas da mesma linha
-        const trees = this.env.trees; const sec = trees.find((t) => t.id === Number(r.secondaryStyle));
-        const rowOf = (id) => sec.slots.findIndex((s) => s.runes.some((x) => x.id === id));
-        const other = r.secondary[1 - Number(el.dataset.idx)];
-        if (rowOf(other) === rowOf(v)) r.secondary[1 - Number(el.dataset.idx)] = null;
-      }
-      changed();
-    }));
     $$('[data-field]', root).forEach((el) => el.addEventListener('change', () => { S[el.dataset.side][el.dataset.field] = Number(el.value); changed(); }));
     $$('[data-manual]', root).forEach((el) => el.addEventListener('change', () => { S[el.dataset.side].manual[el.dataset.manual] = Number(el.value) || 0; changed(); }));
     $$('[data-buff]', root).forEach((el) => el.addEventListener('change', () => {
@@ -392,6 +455,10 @@ export class Panel {
       await this.loadModels(); changed();
     }));
   }
+}
+
+function treeColor(id) {
+  return { 8000: '#c8aa6e', 8100: '#d44242', 8200: '#9faafc', 8300: '#49aab9', 8400: '#a1d586' }[id] || '#c8aa6e';
 }
 
 function triggerLabel(t) {

@@ -1,5 +1,5 @@
 // Enciclopédia: campeões (com valores por rank e dados internos), itens e runas do patch escolhido.
-import { $, $$, esc, fmt, pct, gameText, DAMAGE_TYPES } from './util.js';
+import { $, $$, esc, fmt, pct, gameText, DAMAGE_TYPES, ROLE_PT, ITEM_TAG_PT, tPT } from './util.js';
 import { SLOTS, renderTooltip, prettyCalc } from './champion.js';
 import { evalCalc, dataValues, growth, STAT_LABELS } from './calc.js';
 import { prepareSide } from './engine.js';
@@ -19,7 +19,7 @@ export class ChampionsView {
     this.root.innerHTML = `
       <div class="toolbar">
         <input type="search" placeholder="Buscar campeão…" value="${esc(this.filter)}" data-f>
-        <select data-role><option value="">Todas as funções</option>${roles.map((r) => `<option ${r === this.role ? 'selected' : ''}>${esc(r)}</option>`).join('')}</select>
+        <select data-role><option value="">Todas as funções</option>${roles.map((r) => `<option value="${esc(r)}" ${r === this.role ? 'selected' : ''}>${esc(tPT(ROLE_PT, r))}</option>`).join('')}</select>
         <span class="muted">${shown.length} de ${list.length} campeões no patch ${esc(env.patch.ver)}</span>
       </div>
       <div class="cards">${shown.map((c) => `<div class="c" data-id="${esc(c.id)}"><img loading="lazy" src="${env.patch.img.champ(c.image.full)}" alt=""><div>${esc(c.name)}</div></div>`).join('')}</div>
@@ -87,7 +87,7 @@ export class ChampionsView {
 
     box.innerHTML = `<div class="card">
       <div class="row"><img src="${env.patch.img.champ(model.dd.image.full)}" style="width:72px;height:72px;border-radius:8px" alt="">
-        <div><h2>${esc(model.name)}</h2><div class="muted">${esc(model.title)} · ${model.dd.tags.join(', ')} · ${model.isRanged ? 'longo alcance' : 'corpo a corpo'} · recurso: ${esc(model.dd.partype)}</div>
+        <div><h2>${esc(model.name)}</h2><div class="muted">${esc(model.title)} · ${model.dd.tags.map((t) => tPT(ROLE_PT, t)).join(', ')} · ${model.isRanged ? 'longo alcance' : 'corpo a corpo'} · recurso: ${esc(model.dd.partype)}</div>
         <button class="small" data-to-panel="A">Usar como meu campeão</button> <button class="small" data-to-panel="B">Usar como inimigo</button></div></div>
       <hr class="sep">
       <div class="grid2"><div>${stats}</div><div><p class="muted">${esc(model.dd.lore || model.dd.blurb || '')}</p>
@@ -109,13 +109,13 @@ export class ItemsView {
   render() {
     const env = this.app.env;
     const all = Object.entries(env.allItems).sort((a, b) => a[1].gold.total - b[1].gold.total || a[1].name.localeCompare(b[1].name, 'pt'));
-    const tags = [...new Set(all.flatMap(([, it]) => it.tags || []))].sort();
+    const tags = [...new Set(all.flatMap(([, it]) => (it.tags || []).map((t) => tPT(ITEM_TAG_PT, t))))].sort((a, b) => a.localeCompare(b, 'pt'));
     const shown = all.filter(([, it]) => (!this.filter || it.name.toLowerCase().includes(this.filter.toLowerCase()) || (it.plaintext || '').toLowerCase().includes(this.filter.toLowerCase()))
-      && (!this.tag || (it.tags || []).includes(this.tag)) && (!this.onlyFinal || !it.into || it.into.length === 0));
+      && (!this.tag || (it.tags || []).some((t) => tPT(ITEM_TAG_PT, t) === this.tag)) && (!this.onlyFinal || !it.into || it.into.length === 0));
     this.root.innerHTML = `
       <div class="toolbar">
         <input type="search" placeholder="Buscar item…" value="${esc(this.filter)}" data-f>
-        <select data-tag><option value="">Todas as categorias</option>${tags.map((t) => `<option ${t === this.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
+        <select data-tag><option value="">Todas as categorias</option>${tags.map((t) => `<option value="${esc(t)}" ${t === this.tag ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>
         <label><input type="checkbox" data-final ${this.onlyFinal ? 'checked' : ''}> só itens finais</label>
         <span class="muted">${shown.length} itens · Summoner's Rift · patch ${esc(env.patch.ver)}</span>
         ${env.itemsBinReady ? '' : '<span class="muted"><span class="spinner"></span> carregando dados internos dos itens…</span>'}

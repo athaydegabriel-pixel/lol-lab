@@ -249,11 +249,88 @@ function countTypes(tip, name) {
 
 export function prettyCalc(name) {
   if (/^\{/.test(name)) return 'valor interno';
-  return name
-    .replace(/tooltip|calc(ulated)?$/gi, '')
+  const words = name
+    .replace(/tooltip|calculated|calculation|calc$/gi, ' ')
     .replace(/([a-z])([A-Z])/g, '$1 $2')
-    .replace(/_/g, ' ')
-    .trim() || name;
+    .replace(/([A-Z]+)([A-Z][a-z])/g, '$1 $2')
+    .replace(/[_\d]+/g, ' ')
+    .split(/\s+/).filter(Boolean)
+    .filter((w, i, all) => !(w.length === 1 && /[QWER]/.test(w) && all.length > 1));
+  if (!words.length) return name;
+  return translateCalcWords(words) || name;
+}
+
+/* Glossário dos nomes internos das fórmulas (vêm em inglês dos arquivos do jogo). */
+const CALC_MAIN = { damage: 'Dano', dmg: 'Dano', heal: 'Cura', healing: 'Cura', shield: 'Escudo', slow: 'Lentidão', stun: 'Atordoamento', execute: 'Execução', threshold: 'Limite' };
+const CALC_ADJ = {
+  total: 'total', max: 'máximo', maximum: 'máximo', min: 'mínimo', minimum: 'mínimo', base: 'base', bonus: 'bônus', additional: 'adicional',
+  extra: 'adicional', empowered: 'fortalecido', enhanced: 'aprimorado', single: 'único', multi: 'múltiplo', initial: 'inicial', final: 'final',
+  magic: 'mágico', physical: 'físico', true: 'verdadeiro', critical: 'crítico', crit: 'crítico', outer: 'externo', inner: 'interno', first: 'primeiro',
+  reduced: 'reduzido', increased: 'aumentado', flat: 'fixo', percent: 'percentual', pct: 'percentual', mixed: 'misto',
+};
+const CALC_NOUN = {
+  blade: 'lâmina', handle: 'cabo', bleed: 'sangramento', fire: 'disparo', burn: 'queimadura', explosion: 'explosão', explode: 'explosão',
+  detonation: 'detonação', slam: 'esmagar', tentacle: 'tentáculo', spirit: 'espírito', minion: 'tropa', minions: 'tropas', monster: 'monstro',
+  champion: 'campeão', pet: 'mascote', wave: 'onda', bolt: 'raio', orb: 'orbe', shot: 'disparo', passive: 'passiva', active: 'ativo', attack: 'ataque',
+  attacks: 'ataques', hit: 'golpe', hits: 'golpes', health: 'vida', missing: 'perdida', current: 'atual', center: 'centro', edge: 'borda',
+  return: 'retorno', dash: 'avanço', mark: 'marca', proc: 'ativação', tick: 'tique', ticks: 'tiques', stack: 'acúmulo', stacks: 'acúmulos',
+  second: 'segundo', sec: 'segundo', target: 'alvo', area: 'área', aoe: 'área', zone: 'zona', ad: 'DdA', ap: 'PdH', armor: 'armadura',
+  mr: 'RM', mana: 'mana', ult: 'ultimate', ultimate: 'ultimate', spell: 'habilidade', ability: 'habilidade', auto: 'ataque básico', on: 'ao',
+  onhit: 'ao acertar', dot: 'ao longo do tempo', duration: 'duração', instance: 'instância', projectile: 'projétil', missile: 'projétil',
+  beam: 'raio', strike: 'golpe', swing: 'golpe', spin: 'giro', jump: 'salto', leap: 'salto', charge: 'carga', charged: 'carregado',
+  storm: 'tempestade', rock: 'rocha', root: 'enraizamento', knock: 'arremesso', trap: 'armadilha', turret: 'torre', clone: 'clone',
+  ally: 'aliado', enemy: 'inimigo', self: 'próprio', level: 'nível', rank: 'rank', time: 'tempo', over: 'ao longo do', amount: 'valor', value: 'valor',
+  burst: 'explosão', secondary: 'secundário', basic: 'básico', impact: 'impacto', emp: 'fortalecido', empower: 'fortalecido', big: 'grande',
+  mini: 'pequeno', small: 'pequeno', cast: 'conjuração', recast: 'reativação', bullet: 'projétil', wall: 'parede', head: 'cabeça', human: 'forma humana',
+  swipe: 'golpe', bite: 'mordida', snowball: 'bola de neve', power: 'poder', dragon: 'dragão', lightning: 'relâmpago', plant: 'planta',
+  shockwave: 'onda de choque', tower: 'torre', splash: 'respingo', cleave: 'golpe em área', shark: 'tubarão', wolf: 'lobo', packmate: 'companheiro',
+  modifier: 'modificador', modified: 'modificado', slash: 'corte', hold: 'segurar', ball: 'bola', melee: 'corpo a corpo', shiv: 'estilete',
+  increase: 'aumento', tier: 'nível', blast: 'explosão', chain: 'corrente', sweet: 'ponto', spot: 'ideal', low: 'baixa', high: 'alta', main: 'principal',
+  champs: 'campeões', champions: 'campeões', poisoned: 'envenenado', amplification: 'amplificação', drain: 'dreno', stab: 'facada', buff: 'bônus',
+  pve: 'monstros', bounce: 'ricochete', feared: 'aterrorizado', falloff: 'redução por distância', three: 'três', one: 'um', net: 'rede',
+  upgrade: 'melhoria', hp: 'vida', maxhp: 'vida máxima', ghoul: 'carniçal', spiderling: 'aranhinha', chime: 'sino', chimes: 'sinos', recall: 'retorno',
+  passthrough: 'atravessar', tantrum: 'birra', deaths: 'mortes', daughter: 'filha', to: 'em', for: 'para', with: 'com', only: 'só', deal: '', done: 'causado',
+  storm: 'tempestade', ground: 'chão', air: 'ar', bomb: 'bomba', mine: 'mina', poison: 'veneno', fear: 'medo', ice: 'gelo', flame: 'chama',
+  interrupt: 'interrupção', form: 'forma', rocket: 'foguete', floor: 'piso', individual: 'individual', normal: 'normal', field: 'campo',
+  dps: 'por segundo', delayed: 'atrasado', nail: 'prego', restore: 'restauração', combined: 'combinado', primary: 'primário', pounce: 'bote',
+  yank: 'puxão', subsequent: 'seguinte', subesquent: 'seguinte', down: 'abaixo', amp: 'amplificação', carry: 'transferido', through: '',
+  aoe: 'área', isolated: 'isolado', iso: 'isolado', thunderclap: 'trovão', voidling: 'criatura do Vazio', percentcurrent: 'percentual atual',
+};
+const CALC_ALL = { ...CALC_MAIN, ...CALC_ADJ, ...CALC_NOUN, per: 'por' };
+/** Divide nomes colados em minúsculas ("basedamage" → base damage) usando o glossário. */
+function splitCompound(w) {
+  if (CALC_ALL[w] !== undefined || w.length < 6) return [w];
+  const best = new Array(w.length + 1).fill(null); best[0] = [];
+  for (let i = 0; i < w.length; i++) {
+    if (!best[i]) continue;
+    for (let j = i + 2; j <= w.length; j++) {
+      const part = w.slice(i, j);
+      if (CALC_ALL[part] !== undefined && (!best[j] || best[j].length > best[i].length + 1)) best[j] = [...best[i], part];
+    }
+  }
+  if (best[w.length]) return best[w.length];
+  const m = w.match(/^([qwer]{1,2})(.{6,})$/); // prefixo da tecla: "rpercent…", "qqbonus…"
+  if (m) { const rest = splitCompound(m[2]); if (rest.length > 1) return rest; }
+  return [w];
+}
+function translateCalcWords(words0) {
+  const words = words0.flatMap((w) => splitCompound(w.toLowerCase()).length > 1 ? splitCompound(w.toLowerCase()) : [w]).filter((w) => !/^calc$/i.test(w));
+  const low = words.map((w) => w.toLowerCase());
+  const mi = low.findIndex((w) => CALC_MAIN[w]);
+  const tr = (w, orig) => CALC_ADJ[w] || CALC_NOUN[w] || orig;
+  const before = low.slice(0, mi);
+  const afterAll = low.slice(mi + 1).filter((w) => w !== 'amount' && w !== 'value');
+  // adjetivos logo depois da palavra principal ("DamageTotal") vão junto dos outros adjetivos
+  let cut = 0; while (cut < afterAll.length && CALC_ADJ[afterAll[cut]]) cut++;
+  const after = afterAll.slice(cut);
+  const adjs = [...before.filter((w) => CALC_ADJ[w]), ...afterAll.slice(0, cut)].map((w) => CALC_ADJ[w]);
+  const nouns = before.map((w, i) => [w, words[i]]).filter(([w]) => !CALC_ADJ[w]).map(([w, o]) => tr(w, o));
+  if (mi < 0) return words.map((w, i) => (low[i] === 'per' ? 'por' : tr(low[i], w))).filter(Boolean).join(' ');
+  let out = CALC_MAIN[low[mi]];
+  if (adjs.length) out += ' ' + adjs.join(' ');
+  if (nouns.length) out += ` (${nouns.join(' ')})`;
+  if (after.length) out += ' ' + after.map((w) => (w === 'per' ? 'por' : tr(w, w))).filter(Boolean).join(' ');
+  return out;
 }
 
 /** Contexto de cálculo de uma habilidade (rank atual, nível e atributos do dono). */
