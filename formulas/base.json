@@ -1,0 +1,83 @@
+{
+  "_leia": [
+    "Cadastro de fórmulas. Os NÚMEROS vêm do CommunityDragon do patch escolhido; aqui só dizemos QUAL fórmula é dano, de que tipo e quando acontece.",
+    "calc: nome da fórmula do item/runa/habilidade no CommunityDragon (veja a aba Itens/Runas, seção 'Dados internos').",
+    "calcRanged: fórmula usada se o campeão for de longo alcance.",
+    "expr: fórmula escrita à mão. Variáveis: lvl, rank, ap, ad, bonusAd, baseAd, hp, bonusHp, armor, mr, bonusArmor, bonusMr, lethality, stacks, runeStacks, meHpPct, tMaxHp, tCurHp, tMissHp, tHpPct, ranged. Funções: dv('Nome'), calc('Nome'), lerp(min,max) por nível, min, max, clamp.",
+    "type: physical | magic | true | adaptive.   trigger: onhit (soma no ataque básico) | spellblade | proc | active.",
+    "hpBasis: max | current | missing (quando o valor é % da vida do alvo).   est: true marca o resultado como estimado."
+  ],
+  "settings": {
+    "critBase": 1.75,
+    "lethalityScales": false
+  },
+  "items": {
+    "3153": { "procs": [{ "label": "Ao acertar (% da vida atual)", "calc": "MeleeItemCalcValue", "calcRanged": "RangedItemCalcValue", "type": "physical", "trigger": "onhit", "hpBasis": "current" }] },
+    "3115": { "procs": [{ "label": "Ao acertar", "calc": "TotalOnHitDamage", "type": "magic", "trigger": "onhit" }] },
+    "3091": { "procs": [{ "label": "Ao acertar", "calc": "OnHitDamage", "type": "magic", "trigger": "onhit" }] },
+    "3302": { "procs": [{ "label": "Ao acertar", "calc": "OnHitDamage", "type": "magic", "trigger": "onhit" }] },
+    "3748": { "procs": [{ "label": "Ao acertar", "calc": "OnHitDamageCalc", "type": "physical", "trigger": "onhit", "est": true }] },
+    "3100": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "magic", "trigger": "spellblade" }] },
+    "3078": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade" }] },
+    "3508": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade" }] },
+    "6662": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade" }] },
+    "2510": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade", "est": true }] },
+    "6672": { "procs": [{ "label": "Golpe a cada 3 ataques", "calc": "DamageAmount", "type": "physical", "trigger": "proc", "note": "valor mínimo; aumenta com a vida perdida do alvo" }] },
+    "6655": { "procs": [{ "label": "Eco (dano ao usar habilidade)", "calc": "Damage", "type": "magic", "trigger": "proc" }] },
+    "3146": { "procs": [{ "label": "Ativo", "calc": "ActiveDamage", "type": "magic", "trigger": "active" }] },
+    "3152": { "procs": [{ "label": "Ativo", "calc": "FireboltDamage", "type": "magic", "trigger": "active" }] },
+    "6692": { "procs": [{ "label": "Golpe (% vida máxima)", "calc": "MaxHealthDamageCalc", "type": "physical", "trigger": "proc", "hpBasis": "max" }] },
+    "4646": { "procs": [{ "label": "Tormenta", "calc": "SquallDamage", "type": "magic", "trigger": "proc" }] },
+    "6631": { "procs": [{ "label": "Ativo", "calc": "SlashDamage", "type": "physical", "trigger": "active" }] },
+    "6698": { "procs": [{ "label": "Ativo", "calc": "CleaveDamage", "type": "physical", "trigger": "active", "est": true }] },
+    "3075": { "procs": [{ "label": "Reflexo ao ser atingido", "calc": "TotalDamage", "type": "magic", "trigger": "proc" }] },
+    "3068": { "procs": [{ "label": "Queimadura (por tique)", "calc": "DamagePerTick", "type": "magic", "trigger": "proc" }] },
+    "6664": { "procs": [{ "label": "Queimadura (por tique)", "calc": "DamagePerTick", "type": "magic", "trigger": "proc" }] },
+    "2503": { "procs": [{ "label": "Queimadura (por segundo)", "calc": "BurnDamagePerSecondCalc", "type": "magic", "trigger": "proc" }] },
+    "6653": { "procs": [{ "label": "Tormento (por segundo, % vida máxima)", "expr": "dv('BurnPercentHealthDamage') * tMaxHp", "type": "magic", "trigger": "proc", "est": true }] },
+    "3095": { "procs": [{ "label": "Disparo energizado", "calc": "TotalProcDamage", "type": "magic", "trigger": "proc" }] },
+    "3179": { "procs": [{ "label": "Efeito", "calc": "ProcDamage", "type": "physical", "trigger": "proc", "est": true }] },
+    "3085": { "procs": [{ "label": "Raio extra", "calc": "BoltDamage", "type": "physical", "trigger": "proc", "est": true }] },
+    "3742": { "procs": [{ "label": "Golpe com impulso máximo", "calc": "MaxDamageCalc", "type": "magic", "trigger": "proc", "est": true }] },
+    "3084": { "procs": [{ "label": "Golpe colossal", "calc": "DamageProcCalc", "type": "physical", "trigger": "proc", "est": true }] },
+    "3053": { "buffs": [{ "label": "Escudo (vida baixa)", "effects": { "shield": "ShieldSize" }, "est": true }] },
+    "6673": { "buffs": [{ "label": "Escudo (vida baixa)", "effects": { "shield": "ShieldAmount" } }] },
+    "3190": { "buffs": [{ "label": "Escudo do ativo", "effects": { "shield": "ShieldAmount" } }] },
+    "3072": { "buffs": [{ "label": "Sobre-escudo", "effects": { "shield": "OvershieldCalc" }, "est": true }] },
+    "2504": { "buffs": [{ "label": "Escudo mágico", "effects": { "shield": "ShieldCalc" }, "est": true }] }
+  },
+  "runes": {
+    "8112": { "label": "Eletrocutar", "procs": [{ "label": "Explosão", "calc": "TotalDamage", "type": "adaptive" }] },
+    "8128": { "label": "Colheita Sombria", "procs": [{ "label": "Colheita (com acúmulos de alma)", "expr": "calc('TotalDamage') + dv('DamagePerSoulEssence') * runeStacks", "type": "adaptive", "est": true }] },
+    "9923": { "label": "Chuva de Lâminas", "procs": [{ "label": "Dano bônus", "calc": "BonusDamage", "type": "physical", "est": true }] },
+    "8229": { "label": "Cometa Arcano", "procs": [{ "label": "Cometa", "calc": "DamageCalc", "type": "adaptive" }] },
+    "8214": { "label": "Invocar Aery", "procs": [{ "label": "Aery (dano)", "calc": "DamageCalc", "type": "adaptive" }], "buffs": [{ "label": "Aery (escudo)", "effects": { "shield": "ShieldCalc" } }] },
+    "8437": { "label": "Aperto dos Mortos-Vivos", "procs": [{ "label": "Golpe", "calc": "DamageCalc", "type": "magic" }] },
+    "8439": { "label": "Pós-Choque", "procs": [{ "label": "Explosão", "calc": "DamageCalc", "type": "magic" }], "buffs": [{ "label": "Resistências", "effects": { "armor": "min(calc('ArmorBuff'), calc('MaxResistCalc'))", "mr": "min(calc('MagicResistBuff'), calc('MaxResistCalc'))" } }] },
+    "8008": { "label": "Ritmo Fatal", "procs": [{ "label": "Nota (dano extra)", "calc": "NoteDamage", "type": "adaptive", "est": true }] },
+    "8005": { "label": "Pressione o Ataque", "procs": [{ "label": "Explosão (3º golpe)", "expr": "lerp(dv('MinDamage'), dv('MaxDamage')) + dv('BonusADRatio') * bonusAd + dv('APRatio') * ap", "type": "adaptive", "est": true }] },
+    "8010": { "label": "Conquistador", "stats": { "adaptive": "lerp(dv('MinAdaptivePerStack'), dv('MaxAdaptivePerStack')) * min(runeStacks, dv('MaxStacks'))" } },
+    "8126": { "label": "Golpe Desleal", "procs": [{ "label": "Dano verdadeiro", "calc": "DamageCalc", "type": "true" }] },
+    "8143": { "label": "Impacto Repentino", "procs": [{ "label": "Dano", "calc": "BaseDamage", "type": "true", "est": true }] },
+    "8237": { "label": "Chamuscar", "procs": [{ "label": "Queimadura", "calc": "DamageCalc", "type": "adaptive", "est": true }] },
+    "8992": { "label": "Toque Incandescente", "procs": [{ "label": "Dano por tique", "calc": "DamageCalc", "type": "adaptive", "est": true }] },
+    "8465": { "label": "Guardião", "buffs": [{ "label": "Escudo", "effects": { "shield": "ShieldCalc" } }] },
+    "8014": { "label": "Golpe de Misericórdia", "amp": "tHpPct < dv('EnemyHealthPercentageThreshold') ? dv('BonusPercentDamage') : 0" },
+    "8017": { "label": "Dilacerar", "amp": "tHpPct > dv('EnemyHealthPercentageThreshold') ? dv('BonusPercentDamage') : 0" },
+    "8299": { "label": "Último Esforço", "amp": "meHpPct >= dv('HealthThresholdStart') ? 0 : dv('MinBonusDamagePercent') + (dv('MaxBonusDamagePercent') - dv('MinBonusDamagePercent')) * min(1, (dv('HealthThresholdStart') - meHpPct) / (dv('HealthThresholdStart') - dv('HealthThresholdEnd')))" },
+    "8233": { "label": "Foco Absoluto", "stats": { "adaptive": "meHpPct >= dv('HealthPercent') ? calc('AdaptiveForceCalc') : 0" } }
+  },
+  "champions": {
+    "Leona": {
+      "notes": "W (Eclipse) ligada: soma armadura e resistência mágica e reduz cada golpe recebido por um valor fixo (no máximo 50% do golpe).",
+      "buffs": [{ "id": "leona-w", "slot": "W", "label": "W ativa — Eclipse (armadura, RM e redução fixa)", "effects": { "armor": "BonusArmorTooltip", "mr": "BonusMRTooltip", "flatReduction": "FlatDamageReduction", "flatReductionMaxPct": "FlatDamageReductionMax" } }]
+    },
+    "Illaoi": {
+      "notes": "O Tentáculo da passiva usa a fórmula da Q (Tentacle Damage Total). A W tem dano mínimo, já considerado na ação 'W · dano real'.",
+      "actions": [
+        { "id": "illaoi-tentaculo", "slot": "Q", "calc": "TentacleDamageTotal", "type": "physical", "label": "Passiva · Tentáculo (Esmagar)" },
+        { "id": "illaoi-w-real", "slot": "W", "type": "physical", "label": "W · Lição Dura — dano real (com mínimo)", "expr": "max(dv('WMinDamage'), calc('HealthPercentTotal') * tMaxHp)" }
+      ]
+    }
+  }
+}

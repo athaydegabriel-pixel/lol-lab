@@ -1,0 +1,11 @@
+{
+  "_leia": "Illaoi do 15.18 ao 15.21: a fórmula da W ficou com nome interno sem tradução ({bd19dc26}).",
+  "champions": {
+    "Illaoi": {
+      "actions": [
+        { "id": "illaoi-tentaculo", "slot": "Q", "calc": "TentacleDamageTotal", "type": "physical", "label": "Passiva · Tentáculo (Esmagar)" },
+        { "id": "illaoi-w-real", "slot": "W", "type": "physical", "label": "W · Lição Dura — dano real (com mínimo)", "expr": "max(dv('WMinDamage'), calc('bd19dc26') * tMaxHp)" }
+      ]
+    }
+  }
+}

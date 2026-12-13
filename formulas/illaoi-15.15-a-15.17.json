@@ -1,0 +1,11 @@
+{
+  "_leia": "Illaoi do 15.15 ao 15.17: o Tentáculo passou para a Q (TentacleDamageTotal); a W ainda usava HealthPercentTotalTooltip.",
+  "champions": {
+    "Illaoi": {
+      "actions": [
+        { "id": "illaoi-tentaculo", "slot": "Q", "calc": "TentacleDamageTotal", "type": "physical", "label": "Passiva · Tentáculo (Esmagar)" },
+        { "id": "illaoi-w-real", "slot": "W", "type": "physical", "label": "W · Lição Dura — dano real (com mínimo)", "expr": "max(dv('WMinDamage'), calc('HealthPercentTotalTooltip') * tMaxHp)" }
+      ]
+    }
+  }
+}

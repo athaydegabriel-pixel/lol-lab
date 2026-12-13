@@ -1,0 +1,10 @@
+{
+  "_leia": "Lista dos arquivos de fórmulas. Cada arquivo vale entre os patches 'from' e 'to' (inclusive). Todos os que valem para o patch escolhido são combinados nesta ordem; o de baixo sobrescreve o de cima. Para registrar uma mudança de um patch específico, crie um arquivo novo (ex.: 16.25.json) e adicione aqui com from/to.",
+  "files": [
+    { "file": "base.json", "from": "11.8" },
+    { "file": "ate-13.json", "from": "11.8", "to": "13.24" },
+    { "file": "illaoi-ate-15.14.json", "from": "11.8", "to": "15.14" },
+    { "file": "illaoi-15.15-a-15.17.json", "from": "15.15", "to": "15.17" },
+    { "file": "illaoi-15.18-a-15.21.json", "from": "15.18", "to": "15.21" }
+  ]
+}

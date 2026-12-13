@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>LoL Lab — Laboratório de Dano</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">⚔</span>
+      <div>
+        <h1>LoL Lab</h1>
+        <p>Laboratório de dano por patch</p>
+      </div>
+    </div>
+    <div class="patch">
+      <label for="patch-select">Patch</label>
+      <select id="patch-select"></select>
+      <span id="status" class="status">Carregando…</span>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-view="panel" class="active">Painel 1 contra 1</button>
+    <button role="tab" data-view="champs">Campeões</button>
+    <button role="tab" data-view="items">Itens</button>
+    <button role="tab" data-view="runes">Runas</button>
+    <button role="tab" data-view="about">Como funciona</button>
+  </nav>
+
+  <main>
+    <section id="view-panel" class="view active"></section>
+    <section id="view-champs" class="view"></section>
+    <section id="view-items" class="view"></section>
+    <section id="view-runes" class="view"></section>
+    <section id="view-about" class="view"></section>
+  </main>
+
+  <footer class="foot">
+    Dados: <a href="https://developer.riotgames.com/docs/lol#data-dragon" target="_blank" rel="noopener">Data Dragon (Riot)</a> e
+    <a href="https://www.communitydragon.org/" target="_blank" rel="noopener">CommunityDragon</a>.
+    Projeto não oficial, sem vínculo com a Riot Games.
+  </footer>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

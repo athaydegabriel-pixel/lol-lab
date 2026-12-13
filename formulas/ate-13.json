@@ -1,0 +1,8 @@
+{
+  "_leia": "Regras gerais que eram diferentes até o patch 13.24. Confira estes valores com as notas de patch se for estudar patches antigos.",
+  "settings": {
+    "lethalityScales": true,
+    "critBase": 2.0,
+    "_nota": "Letalidade escalava com o nível até a temporada 2024; o crítico base era 200% antes de cair para 175%. O patch exato da mudança do crítico deve ser conferido nas notas de patch."
+  }
+}

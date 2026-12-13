@@ -1,0 +1,12 @@
+{
+  "_leia": "Illaoi até o patch 15.14: o dano do Tentáculo ficava na passiva (SlamDamageTotalTooltip) e a W usava HealthPercentTotalTooltip.",
+  "champions": {
+    "Illaoi": {
+      "notes": "Neste patch o Tentáculo usa a fórmula da passiva (SlamDamageTotalTooltip). A W tem dano mínimo, já considerado na ação 'W · dano real'.",
+      "actions": [
+        { "id": "illaoi-tentaculo", "slot": "P", "calc": "SlamDamageTotalTooltip", "type": "physical", "label": "Passiva · Tentáculo (Esmagar)" },
+        { "id": "illaoi-w-real", "slot": "W", "type": "physical", "label": "W · Lição Dura — dano real (com mínimo)", "expr": "max(dv('WMinDamage'), calc('HealthPercentTotalTooltip') * tMaxHp)" }
+      ]
+    }
+  }
+}
