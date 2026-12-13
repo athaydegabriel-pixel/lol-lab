@@ -50,11 +50,14 @@ export class UpdatesView {
     this.root.innerHTML = `<div class="card">
         <h2>Atualizações por patch</h2>
         <p class="muted">${this.versions.length} patches localizados (de ${short(this.versions[this.versions.length - 1])} até ${short(this.versions[0])}). Escolha um para ver o que mudou em relação ao anterior, direto dos dados do jogo.</p>
-        ${Object.keys(bySeason).sort((a, b) => b - a).map((s) => `<div class="row" style="margin:.3rem 0;align-items:flex-start"><b style="min-width:4.5rem">Temporada ${Number(s) >= 16 ? 2010 + Number(s) : s}</b>
-          <div class="upd-list">${bySeason[s].map((v) => `<button class="small ${v === this.sel ? 'on' : ''}" data-upd="${esc(v)}">${esc(patchLabel(short(v)))}</button>`).join('')}</div></div>`).join('')}
+        <div class="row upd-pick">
+          <label>Temporada <select data-season>${Object.keys(bySeason).sort((a, b) => b - a).map((s) => `<option value="${s}" ${s === this.sel.split('.')[0] ? 'selected' : ''}>${2010 + Number(s)}${Number(s) < 16 ? ` (patches ${s}.x)` : ''}</option>`).join('')}</select></label>
+          <label>Patch <select data-patch>${bySeason[this.sel.split('.')[0]].map((v) => `<option value="${esc(v)}" ${v === this.sel ? 'selected' : ''}>${esc(patchLabel(short(v)))}</option>`).join('')}</select></label>
+        </div>
       </div>
       <div class="card" style="margin-top:.8rem" id="upd-body"><div class="empty"><span class="spinner"></span> Comparando…</div></div>`;
-    $$('[data-upd]', this.root).forEach((b) => b.addEventListener('click', () => { this.sel = b.dataset.upd; this.render(); }));
+    $('[data-season]', this.root).addEventListener('change', (e) => { this.sel = bySeason[e.target.value][0]; this.render(); });
+    $('[data-patch]', this.root).addEventListener('change', (e) => { this.sel = e.target.value; this.render(); });
     const idx = this.versions.indexOf(this.sel);
     const prev = this.versions[idx + 1];
     const body = $('#upd-body', this.root);

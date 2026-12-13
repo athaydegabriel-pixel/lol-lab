@@ -96,7 +96,7 @@ export const ITEM_TAG_PT = {
   CriticalStrike: 'Acerto Crítico', Damage: 'Dano de Ataque', GoldPer: 'Renda de Ouro', Health: 'Vida', HealthRegen: 'Regeneração de Vida',
   Jungle: 'Selva', Lane: 'Rota', LifeSteal: 'Roubo de Vida', MagicPenetration: 'Penetração Mágica', MagicResist: 'Resistência Mágica',
   Mana: 'Mana', ManaRegen: 'Regeneração de Mana', Movement: 'Velocidade de Movimento', NonbootsMovement: 'Velocidade de Movimento (sem botas)',
-  OnHit: 'Efeito ao Acertar', Slow: 'Lentidão', SpellBlock: 'Resistência Mágica', SpellDamage: 'Poder de Habilidade',
+  OnHit: 'Efeito ao Contato', Slow: 'Lentidão', SpellBlock: 'Resistência Mágica', SpellDamage: 'Poder de Habilidade',
   SpellVamp: 'Omnivampirismo', Stealth: 'Invisibilidade', Tenacity: 'Tenacidade', Trinket: 'Amuleto', Vision: 'Visão',
 };
 export const tPT = (map, key) => map[key] || key;

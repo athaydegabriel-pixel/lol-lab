@@ -11,98 +11,710 @@
   ],
   "settings": {
     "grievousAmount": 0.4,
-    "grievousItems": { "3033": "dealt", "3123": "dealt", "6609": "dealt", "3165": "dealt", "3916": "dealt", "3075": "attacked", "3076": "attacked" },
+    "grievousItems": {
+      "3033": "dealt",
+      "3123": "dealt",
+      "6609": "dealt",
+      "3165": "dealt",
+      "3916": "dealt",
+      "3075": "attacked",
+      "3076": "attacked"
+    },
     "critBase": 1.75,
     "lethalityScales": false
   },
   "items": {
-    "3153": { "procs": [{ "label": "Ao acertar (% da vida atual)", "calc": "MeleeItemCalcValue", "calcRanged": "RangedItemCalcValue", "type": "physical", "trigger": "onhit", "hpBasis": "current" }] },
-    "3115": { "procs": [{ "label": "Ao acertar", "calc": "TotalOnHitDamage", "type": "magic", "trigger": "onhit" }] },
-    "3091": { "procs": [{ "label": "Ao acertar", "calc": "OnHitDamage", "type": "magic", "trigger": "onhit" }] },
-    "3302": { "procs": [{ "label": "Ao acertar", "calc": "OnHitDamage", "type": "magic", "trigger": "onhit" }] },
-    "3748": { "procs": [{ "label": "Ao acertar", "calc": "OnHitDamageCalc", "type": "physical", "trigger": "onhit", "est": true }] },
-    "3100": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "magic", "trigger": "spellblade" }] },
-    "3078": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade" }] },
-    "3508": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade" }] },
-    "6662": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade" }] },
-    "2510": { "procs": [{ "label": "Lâmina Encantada (ataque após habilidade)", "calc": "SpellbladeDamage", "type": "physical", "trigger": "spellblade", "est": true }] },
-    "6672": { "procs": [{ "label": "Golpe a cada 3 ataques", "calc": "DamageAmount", "type": "physical", "trigger": "proc", "note": "valor mínimo; aumenta com a vida perdida do alvo" }] },
-    "6655": { "procs": [{ "label": "Eco (dano ao usar habilidade)", "calc": "Damage", "type": "magic", "trigger": "proc" }] },
-    "3146": { "procs": [{ "label": "Ativo", "calc": "ActiveDamage", "type": "magic", "trigger": "active" }] },
-    "3152": { "procs": [{ "label": "Ativo", "calc": "FireboltDamage", "type": "magic", "trigger": "active" }] },
-    "6692": { "procs": [{ "label": "Golpe (% vida máxima)", "calc": "MaxHealthDamageCalc", "type": "physical", "trigger": "proc", "hpBasis": "max" }] },
-    "4646": { "procs": [{ "label": "Tormenta", "calc": "SquallDamage", "type": "magic", "trigger": "proc" }] },
-    "6631": { "procs": [{ "label": "Ativo", "calc": "SlashDamage", "type": "physical", "trigger": "active" }] },
-    "6698": { "procs": [{ "label": "Ativo", "calc": "CleaveDamage", "type": "physical", "trigger": "active", "est": true }] },
-    "3075": { "procs": [{ "label": "Reflexo ao ser atingido", "calc": "TotalDamage", "type": "magic", "trigger": "proc" }] },
-    "3068": { "procs": [{ "label": "Queimadura (por tique)", "calc": "DamagePerTick", "type": "magic", "trigger": "proc" }] },
-    "6664": { "procs": [{ "label": "Queimadura (por tique)", "calc": "DamagePerTick", "type": "magic", "trigger": "proc" }] },
-    "2503": { "procs": [{ "label": "Queimadura (por segundo)", "calc": "BurnDamagePerSecondCalc", "type": "magic", "trigger": "proc" }] },
-    "6653": { "procs": [{ "label": "Tormento (por segundo, % vida máxima)", "expr": "dv('BurnPercentHealthDamage') * tMaxHp", "type": "magic", "trigger": "proc", "est": true }] },
-    "3095": { "procs": [{ "label": "Disparo energizado", "calc": "TotalProcDamage", "type": "magic", "trigger": "proc" }] },
-    "3179": { "procs": [{ "label": "Efeito", "calc": "ProcDamage", "type": "physical", "trigger": "proc", "est": true }] },
-    "3085": { "procs": [{ "label": "Raio extra", "calc": "BoltDamage", "type": "physical", "trigger": "proc", "est": true }] },
-    "3742": { "procs": [{ "label": "Golpe com impulso máximo", "calc": "MaxDamageCalc", "type": "magic", "trigger": "proc", "est": true }] },
-    "3084": { "procs": [{ "label": "Golpe colossal", "calc": "DamageProcCalc", "type": "physical", "trigger": "proc", "est": true }] },
-    "3053": { "buffs": [{ "label": "Escudo (vida baixa)", "effects": { "shield": "ShieldSize" }, "est": true }] },
-    "6673": { "buffs": [{ "label": "Escudo (vida baixa)", "effects": { "shield": "ShieldAmount" } }] },
-    "3190": { "buffs": [{ "label": "Escudo do ativo", "effects": { "shield": "ShieldAmount" } }] },
-    "3072": { "buffs": [{ "label": "Sobre-escudo", "effects": { "shield": "OvershieldCalc" }, "est": true }] },
-    "2504": { "buffs": [{ "label": "Escudo mágico", "effects": { "shield": "ShieldCalc" }, "est": true }] }
+    "3153": {
+      "procs": [
+        {
+          "label": "Ao contato (% da vida atual)",
+          "calc": "MeleeItemCalcValue",
+          "calcRanged": "RangedItemCalcValue",
+          "type": "physical",
+          "trigger": "onhit",
+          "hpBasis": "current"
+        }
+      ]
+    },
+    "3115": {
+      "procs": [
+        {
+          "label": "Ao contato",
+          "calc": "TotalOnHitDamage",
+          "type": "magic",
+          "trigger": "onhit"
+        }
+      ]
+    },
+    "3091": {
+      "procs": [
+        {
+          "label": "Ao contato",
+          "calc": "OnHitDamage",
+          "type": "magic",
+          "trigger": "onhit"
+        }
+      ]
+    },
+    "3302": {
+      "procs": [
+        {
+          "label": "Ao contato",
+          "calc": "OnHitDamage",
+          "type": "magic",
+          "trigger": "onhit"
+        }
+      ]
+    },
+    "3748": {
+      "procs": [
+        {
+          "label": "Ao contato",
+          "calc": "OnHitDamageCalc",
+          "type": "physical",
+          "trigger": "onhit",
+          "est": true
+        }
+      ]
+    },
+    "3100": {
+      "procs": [
+        {
+          "label": "Lâmina Encantada (ataque após habilidade)",
+          "calc": "SpellbladeDamage",
+          "type": "magic",
+          "trigger": "spellblade"
+        }
+      ]
+    },
+    "3078": {
+      "procs": [
+        {
+          "label": "Lâmina Encantada (ataque após habilidade)",
+          "calc": "SpellbladeDamage",
+          "type": "physical",
+          "trigger": "spellblade"
+        }
+      ]
+    },
+    "3508": {
+      "procs": [
+        {
+          "label": "Lâmina Encantada (ataque após habilidade)",
+          "calc": "SpellbladeDamage",
+          "type": "physical",
+          "trigger": "spellblade"
+        }
+      ]
+    },
+    "6662": {
+      "procs": [
+        {
+          "label": "Lâmina Encantada (ataque após habilidade)",
+          "calc": "SpellbladeDamage",
+          "type": "physical",
+          "trigger": "spellblade"
+        }
+      ]
+    },
+    "2510": {
+      "procs": [
+        {
+          "label": "Lâmina Encantada (ataque após habilidade)",
+          "calc": "SpellbladeDamage",
+          "type": "physical",
+          "trigger": "spellblade",
+          "est": true
+        }
+      ]
+    },
+    "6672": {
+      "procs": [
+        {
+          "label": "Golpe a cada 3 ataques",
+          "calc": "DamageAmount",
+          "type": "physical",
+          "trigger": "proc",
+          "note": "valor mínimo; aumenta com a vida perdida do alvo"
+        }
+      ]
+    },
+    "6655": {
+      "procs": [
+        {
+          "label": "Eco (dano ao usar habilidade)",
+          "calc": "Damage",
+          "type": "magic",
+          "trigger": "proc"
+        }
+      ]
+    },
+    "3146": {
+      "procs": [
+        {
+          "label": "Ativo",
+          "calc": "ActiveDamage",
+          "type": "magic",
+          "trigger": "active"
+        }
+      ]
+    },
+    "3152": {
+      "procs": [
+        {
+          "label": "Ativo",
+          "calc": "FireboltDamage",
+          "type": "magic",
+          "trigger": "active"
+        }
+      ]
+    },
+    "6692": {
+      "procs": [
+        {
+          "label": "Golpe (% vida máxima)",
+          "calc": "MaxHealthDamageCalc",
+          "type": "physical",
+          "trigger": "proc",
+          "hpBasis": "max"
+        }
+      ]
+    },
+    "4646": {
+      "procs": [
+        {
+          "label": "Tormenta",
+          "calc": "SquallDamage",
+          "type": "magic",
+          "trigger": "proc"
+        }
+      ]
+    },
+    "6631": {
+      "procs": [
+        {
+          "label": "Ativo",
+          "calc": "SlashDamage",
+          "type": "physical",
+          "trigger": "active"
+        }
+      ]
+    },
+    "6698": {
+      "procs": [
+        {
+          "label": "Ativo",
+          "calc": "CleaveDamage",
+          "type": "physical",
+          "trigger": "active",
+          "est": true
+        }
+      ]
+    },
+    "3075": {
+      "procs": [
+        {
+          "label": "Reflexo ao ser atingido",
+          "calc": "TotalDamage",
+          "type": "magic",
+          "trigger": "proc"
+        }
+      ]
+    },
+    "3068": {
+      "procs": [
+        {
+          "label": "Queimadura (por tique)",
+          "calc": "DamagePerTick",
+          "type": "magic",
+          "trigger": "proc"
+        }
+      ]
+    },
+    "6664": {
+      "procs": [
+        {
+          "label": "Queimadura (por tique)",
+          "calc": "DamagePerTick",
+          "type": "magic",
+          "trigger": "proc"
+        }
+      ]
+    },
+    "2503": {
+      "procs": [
+        {
+          "label": "Queimadura (por segundo)",
+          "calc": "BurnDamagePerSecondCalc",
+          "type": "magic",
+          "trigger": "proc"
+        }
+      ]
+    },
+    "6653": {
+      "procs": [
+        {
+          "label": "Tormento (por segundo, % vida máxima)",
+          "expr": "dv('BurnPercentHealthDamage') * tMaxHp",
+          "type": "magic",
+          "trigger": "proc",
+          "est": true
+        }
+      ]
+    },
+    "3095": {
+      "procs": [
+        {
+          "label": "Disparo energizado",
+          "calc": "TotalProcDamage",
+          "type": "magic",
+          "trigger": "proc"
+        }
+      ]
+    },
+    "3179": {
+      "procs": [
+        {
+          "label": "Efeito",
+          "calc": "ProcDamage",
+          "type": "physical",
+          "trigger": "proc",
+          "est": true
+        }
+      ]
+    },
+    "3085": {
+      "procs": [
+        {
+          "label": "Raio extra",
+          "calc": "BoltDamage",
+          "type": "physical",
+          "trigger": "proc",
+          "est": true
+        }
+      ]
+    },
+    "3742": {
+      "procs": [
+        {
+          "label": "Golpe com impulso máximo",
+          "calc": "MaxDamageCalc",
+          "type": "magic",
+          "trigger": "proc",
+          "est": true
+        }
+      ]
+    },
+    "3084": {
+      "procs": [
+        {
+          "label": "Golpe colossal",
+          "calc": "DamageProcCalc",
+          "type": "physical",
+          "trigger": "proc",
+          "est": true
+        }
+      ]
+    },
+    "3053": {
+      "buffs": [
+        {
+          "label": "Escudo (vida baixa)",
+          "effects": {
+            "shield": "ShieldSize"
+          },
+          "est": true
+        }
+      ]
+    },
+    "6673": {
+      "buffs": [
+        {
+          "label": "Escudo (vida baixa)",
+          "effects": {
+            "shield": "ShieldAmount"
+          }
+        }
+      ]
+    },
+    "3190": {
+      "buffs": [
+        {
+          "label": "Escudo do ativo",
+          "effects": {
+            "shield": "ShieldAmount"
+          }
+        }
+      ]
+    },
+    "3072": {
+      "buffs": [
+        {
+          "label": "Sobre-escudo",
+          "effects": {
+            "shield": "OvershieldCalc"
+          },
+          "est": true
+        }
+      ]
+    },
+    "2504": {
+      "buffs": [
+        {
+          "label": "Escudo mágico",
+          "effects": {
+            "shield": "ShieldCalc"
+          },
+          "est": true
+        }
+      ]
+    }
   },
   "runes": {
-    "8112": { "label": "Eletrocutar", "procs": [{ "label": "Explosão", "calc": "TotalDamage", "type": "adaptive" }] },
-    "8128": { "label": "Colheita Sombria", "procs": [{ "label": "Colheita (com acúmulos de alma)", "expr": "calc('TotalDamage') + dv('DamagePerSoulEssence') * runeStacks", "type": "adaptive", "est": true }] },
-    "9923": { "label": "Chuva de Lâminas", "procs": [{ "label": "Dano bônus", "calc": "BonusDamage", "type": "physical", "est": true }] },
-    "8229": { "label": "Cometa Arcano", "procs": [{ "label": "Cometa", "calc": "DamageCalc", "type": "adaptive" }] },
-    "8214": { "label": "Invocar Aery", "procs": [{ "label": "Aery (dano)", "calc": "DamageCalc", "type": "adaptive" }], "buffs": [{ "label": "Aery (escudo)", "effects": { "shield": "ShieldCalc" } }] },
-    "8437": { "label": "Aperto dos Mortos-Vivos", "procs": [{ "label": "Golpe", "calc": "DamageCalc", "type": "magic" }] },
-    "8439": { "label": "Pós-Choque", "procs": [{ "label": "Explosão", "calc": "DamageCalc", "type": "magic" }], "buffs": [{ "label": "Resistências", "effects": { "armor": "min(calc('ArmorBuff'), calc('MaxResistCalc'))", "mr": "min(calc('MagicResistBuff'), calc('MaxResistCalc'))" } }] },
-    "8008": { "label": "Ritmo Fatal", "procs": [{ "label": "Nota (dano extra)", "calc": "NoteDamage", "type": "adaptive", "est": true }] },
-    "8005": { "label": "Pressione o Ataque", "procs": [{ "label": "Explosão (3º golpe)", "expr": "lerp(dv('MinDamage'), dv('MaxDamage')) + dv('BonusADRatio') * bonusAd + dv('APRatio') * ap", "type": "adaptive", "est": true }] },
-    "8010": { "label": "Conquistador", "stats": { "adaptive": "lerp(dv('MinAdaptivePerStack'), dv('MaxAdaptivePerStack')) * min(runeStacks, dv('MaxStacks'))" },
-      "heals": [{ "label": "Cura com acúmulos máximos", "mode": "vamp", "expr": "runeStacks >= dv('MaxStacks') ? (ranged ? dv('RangedHealingPercent') : dv('HealingPercent')) : 0" }] },
-    "8139": { "label": "Gosto de Sangue", "heals": [{ "label": "Cura (1x a cada 20s)", "mode": "once", "expr": "calc('HealCalc')" }] },
-    "8126": { "label": "Golpe Desleal", "procs": [{ "label": "Dano verdadeiro", "calc": "DamageCalc", "type": "true" }] },
-    "8143": { "label": "Impacto Repentino", "procs": [{ "label": "Dano", "calc": "BaseDamage", "type": "true", "est": true }] },
-    "8237": { "label": "Chamuscar", "procs": [{ "label": "Queimadura", "calc": "DamageCalc", "type": "adaptive", "est": true }] },
-    "8992": { "label": "Toque Incandescente", "procs": [{ "label": "Dano por tique", "calc": "DamageCalc", "type": "adaptive", "est": true }] },
-    "8465": { "label": "Guardião", "buffs": [{ "label": "Escudo", "effects": { "shield": "ShieldCalc" } }] },
-    "8014": { "label": "Golpe de Misericórdia", "amp": "tHpPct < dv('EnemyHealthPercentageThreshold') ? dv('BonusPercentDamage') : 0" },
-    "8017": { "label": "Dilacerar", "amp": "tHpPct > dv('EnemyHealthPercentageThreshold') ? dv('BonusPercentDamage') : 0" },
-    "8299": { "label": "Último Esforço", "amp": "meHpPct >= dv('HealthThresholdStart') ? 0 : dv('MinBonusDamagePercent') + (dv('MaxBonusDamagePercent') - dv('MinBonusDamagePercent')) * min(1, (dv('HealthThresholdStart') - meHpPct) / (dv('HealthThresholdStart') - dv('HealthThresholdEnd')))" },
-    "8233": { "label": "Foco Absoluto", "stats": { "adaptive": "meHpPct >= dv('HealthPercent') ? calc('AdaptiveForceCalc') : 0" } }
+    "8112": {
+      "label": "Eletrocutar",
+      "procs": [
+        {
+          "label": "Explosão",
+          "calc": "TotalDamage",
+          "type": "adaptive"
+        }
+      ]
+    },
+    "8128": {
+      "label": "Colheita Sombria",
+      "procs": [
+        {
+          "label": "Colheita (com acúmulos de alma)",
+          "expr": "calc('TotalDamage') + dv('DamagePerSoulEssence') * runeStacks",
+          "type": "adaptive",
+          "est": true
+        }
+      ]
+    },
+    "9923": {
+      "label": "Chuva de Lâminas",
+      "procs": [
+        {
+          "label": "Dano bônus",
+          "calc": "BonusDamage",
+          "type": "physical",
+          "est": true
+        }
+      ]
+    },
+    "8229": {
+      "label": "Cometa Arcano",
+      "procs": [
+        {
+          "label": "Cometa",
+          "calc": "DamageCalc",
+          "type": "adaptive"
+        }
+      ]
+    },
+    "8214": {
+      "label": "Invocar Aery",
+      "procs": [
+        {
+          "label": "Aery (dano)",
+          "calc": "DamageCalc",
+          "type": "adaptive"
+        }
+      ],
+      "buffs": [
+        {
+          "label": "Aery (escudo)",
+          "effects": {
+            "shield": "ShieldCalc"
+          }
+        }
+      ]
+    },
+    "8437": {
+      "label": "Aperto dos Mortos-Vivos",
+      "procs": [
+        {
+          "label": "Golpe",
+          "calc": "DamageCalc",
+          "type": "magic"
+        }
+      ]
+    },
+    "8439": {
+      "label": "Pós-Choque",
+      "procs": [
+        {
+          "label": "Explosão",
+          "calc": "DamageCalc",
+          "type": "magic"
+        }
+      ],
+      "buffs": [
+        {
+          "label": "Resistências",
+          "effects": {
+            "armor": "min(calc('ArmorBuff'), calc('MaxResistCalc'))",
+            "mr": "min(calc('MagicResistBuff'), calc('MaxResistCalc'))"
+          }
+        }
+      ]
+    },
+    "8008": {
+      "label": "Ritmo Fatal",
+      "procs": [
+        {
+          "label": "Nota (dano extra)",
+          "calc": "NoteDamage",
+          "type": "adaptive",
+          "est": true
+        }
+      ]
+    },
+    "8005": {
+      "label": "Pressione o Ataque",
+      "procs": [
+        {
+          "label": "Explosão (3º golpe)",
+          "expr": "lerp(dv('MinDamage'), dv('MaxDamage')) + dv('BonusADRatio') * bonusAd + dv('APRatio') * ap",
+          "type": "adaptive",
+          "est": true
+        }
+      ]
+    },
+    "8010": {
+      "label": "Conquistador",
+      "stats": {
+        "adaptive": "lerp(dv('MinAdaptivePerStack'), dv('MaxAdaptivePerStack')) * min(runeStacks, dv('MaxStacks'))"
+      },
+      "heals": [
+        {
+          "label": "Cura com acúmulos máximos",
+          "mode": "vamp",
+          "expr": "runeStacks >= dv('MaxStacks') ? (ranged ? dv('RangedHealingPercent') : dv('HealingPercent')) : 0"
+        }
+      ]
+    },
+    "8139": {
+      "label": "Gosto de Sangue",
+      "heals": [
+        {
+          "label": "Cura (1x a cada 20s)",
+          "mode": "once",
+          "expr": "calc('HealCalc')"
+        }
+      ]
+    },
+    "8126": {
+      "label": "Golpe Desleal",
+      "procs": [
+        {
+          "label": "Dano verdadeiro",
+          "calc": "DamageCalc",
+          "type": "true"
+        }
+      ]
+    },
+    "8143": {
+      "label": "Impacto Repentino",
+      "procs": [
+        {
+          "label": "Dano",
+          "calc": "BaseDamage",
+          "type": "true",
+          "est": true
+        }
+      ]
+    },
+    "8237": {
+      "label": "Chamuscar",
+      "procs": [
+        {
+          "label": "Queimadura",
+          "calc": "DamageCalc",
+          "type": "adaptive",
+          "est": true
+        }
+      ]
+    },
+    "8992": {
+      "label": "Toque Incandescente",
+      "procs": [
+        {
+          "label": "Dano por tique",
+          "calc": "DamageCalc",
+          "type": "adaptive",
+          "est": true
+        }
+      ]
+    },
+    "8465": {
+      "label": "Guardião",
+      "buffs": [
+        {
+          "label": "Escudo",
+          "effects": {
+            "shield": "ShieldCalc"
+          }
+        }
+      ]
+    },
+    "8014": {
+      "label": "Golpe de Misericórdia",
+      "amp": "tHpPct < dv('EnemyHealthPercentageThreshold') ? dv('BonusPercentDamage') : 0"
+    },
+    "8017": {
+      "label": "Dilacerar",
+      "amp": "tHpPct > dv('EnemyHealthPercentageThreshold') ? dv('BonusPercentDamage') : 0"
+    },
+    "8299": {
+      "label": "Último Esforço",
+      "amp": "meHpPct >= dv('HealthThresholdStart') ? 0 : dv('MinBonusDamagePercent') + (dv('MaxBonusDamagePercent') - dv('MinBonusDamagePercent')) * min(1, (dv('HealthThresholdStart') - meHpPct) / (dv('HealthThresholdStart') - dv('HealthThresholdEnd')))"
+    },
+    "8233": {
+      "label": "Foco Absoluto",
+      "stats": {
+        "adaptive": "meHpPct >= dv('HealthPercent') ? calc('AdaptiveForceCalc') : 0"
+      }
+    }
   },
   "champions": {
     "Leona": {
       "notes": "W (Eclipse) ligada: soma armadura e resistência mágica e reduz cada golpe recebido por um valor fixo (no máximo 50% do golpe).",
-      "buffs": [{ "id": "leona-w", "slot": "W", "label": "W ativa — Eclipse (armadura, RM e redução fixa)", "effects": { "armor": "BonusArmorTooltip", "mr": "BonusMRTooltip", "flatReduction": "FlatDamageReduction", "flatReductionMaxPct": "FlatDamageReductionMax" } }]
+      "buffs": [
+        {
+          "id": "leona-w",
+          "slot": "W",
+          "label": "W ativa — Eclipse (armadura, RM e redução fixa)",
+          "effects": {
+            "armor": "BonusArmorTooltip",
+            "mr": "BonusMRTooltip",
+            "flatReduction": "FlatDamageReduction",
+            "flatReductionMaxPct": "FlatDamageReductionMax"
+          }
+        }
+      ]
     },
     "Viego": {
-      "notes": "Possessão: Viego usa ataques, habilidades básicas (Q/W/E), atributos base (no nível dele) e itens do campeão possuído; mantém runas, feitiços e a própria R. Os ranks de Q/W/E usados são os escolhidos neste lado.",
-      "interactions": { "possess": { "slot": "P", "healCalc": "PercentHealthHeal" } }
+      "notes": "Use 'Passiva · Possuir' na sequência e escolha o campeão: a partir dali Viego usa ataques, Q/W/E, atributos base (no nível dele) e itens do possuído; mantém runas, feitiços e a própria R. Usar a R encerra a possessão.",
+      "interactions": {
+        "possess": {
+          "slot": "P",
+          "healCalc": "PercentHealthHeal"
+        }
+      },
+      "specials": [
+        {
+          "id": "viego-possuir",
+          "slot": "P",
+          "trigger": "possess",
+          "label": "Passiva · Possuir um campeão abatido",
+          "selfHeal": {
+            "expr": "calc('PercentHealthHeal') / 100 * possessedMaxHp"
+          }
+        }
+      ]
     },
     "Sylas": {
-      "notes": "Usurpar: Sylas conjura a ultimate do oponente com os atributos dele e o rank da própria R.",
-      "interactions": { "usurp": {} }
+      "notes": "Use 'R · Usurpar' na sequência: depois dele, a ultimate do oponente aparece nas ações, com os atributos do Sylas e o rank da R dele.",
+      "interactions": {
+        "usurp": {}
+      },
+      "specials": [
+        {
+          "id": "sylas-r",
+          "slot": "R",
+          "trigger": "usurp",
+          "label": "R · Usurpar (rouba a ultimate)"
+        }
+      ]
     },
     "Mordekaiser": {
-      "notes": "Reino da Morte: rouba uma % dos atributos principais do alvo (DA, PH, armadura, RM e vida) enquanto durar.",
-      "interactions": { "steal": { "slot": "R", "dv": "StatStealPercentScalar" } }
+      "notes": "Use 'R · Reino da Morte' na sequência: a partir dali Mordekaiser rouba uma % dos atributos principais do alvo (DA, PH, armadura, RM e vida).",
+      "interactions": {
+        "steal": {
+          "slot": "R",
+          "dv": "StatStealPercentScalar"
+        }
+      },
+      "specials": [
+        {
+          "id": "mord-r",
+          "slot": "R",
+          "trigger": "steal",
+          "label": "R · Reino da Morte (rouba atributos)"
+        }
+      ]
     },
     "Gwen": {
-      "buffs": [{ "id": "gwen-w", "slot": "W", "label": "W ativa — Névoa Sagrada (armadura e RM dentro da névoa)", "effects": { "armor": "TotalResists", "mr": "TotalResists" } }]
+      "buffs": [
+        {
+          "id": "gwen-w",
+          "slot": "W",
+          "label": "W ativa — Névoa Sagrada (armadura e RM dentro da névoa)",
+          "effects": {
+            "armor": "TotalResists",
+            "mr": "TotalResists"
+          }
+        }
+      ]
     },
     "Darius": {
-      "heals": [{ "label": "Cura do Q (por campeão atingido com a lâmina)", "slot": "Q", "trigger": { "slot": "Q" }, "mode": "flat", "expr": "dv('MissingHealPercent') * meMissHp", "est": true }]
+      "heals": [
+        {
+          "label": "Cura do Q (por campeão atingido com a lâmina)",
+          "slot": "Q",
+          "trigger": {
+            "slot": "Q"
+          },
+          "mode": "flat",
+          "expr": "dv('MissingHealPercent') * meMissHp",
+          "est": true
+        }
+      ]
     },
     "Illaoi": {
-      "notes": "O Tentáculo da passiva usa a fórmula da Q (Tentacle Damage Total). A W tem dano mínimo, já considerado na ação 'W · dano real'. Cada Tentáculo que acerta um campeão cura Illaoi em % da vida perdida.",
-      "interactions": { "spirit": { "slot": "E", "calc": "EchoPercent" } },
-      "heals": [{ "label": "Cura do Tentáculo (% da vida perdida)", "slot": "P", "trigger": { "action": "illaoi-tentaculo" }, "mode": "flat", "expr": "dv('MissingHPPercentHeal') * meMissHp" }],
+      "notes": "O Tentáculo da passiva usa a fórmula da Q (Tentacle Damage Total). A W tem dano mínimo, já considerado na ação 'W · dano real'. Cada Tentáculo que acerta um campeão (ou o espírito) cura Illaoi em % da vida perdida. Use 'E · Teste de Espírito' na sequência para arrancar o espírito; nos golpes seguintes, clique no alvo para golpear o espírito.",
+      "interactions": {
+        "spirit": {
+          "slot": "E",
+          "calc": "EchoPercent"
+        }
+      },
+      "heals": [
+        {
+          "label": "Cura do Tentáculo (% da vida perdida)",
+          "slot": "P",
+          "trigger": {
+            "action": "illaoi-tentaculo"
+          },
+          "mode": "flat",
+          "expr": "dv('MissingHPPercentHeal') * meMissHp"
+        }
+      ],
       "actions": [
-        { "id": "illaoi-tentaculo", "slot": "Q", "calc": "TentacleDamageTotal", "type": "physical", "label": "Passiva · Tentáculo (Esmagar)" },
-        { "id": "illaoi-w-real", "slot": "W", "type": "physical", "label": "W · Lição Dura — dano real (com mínimo)", "expr": "max(dv('WMinDamage'), calc('HealthPercentTotal') * tMaxHp)" }
+        {
+          "id": "illaoi-tentaculo",
+          "slot": "Q",
+          "calc": "TentacleDamageTotal",
+          "type": "physical",
+          "label": "Passiva · Tentáculo (Esmagar)"
+        },
+        {
+          "id": "illaoi-w-real",
+          "slot": "W",
+          "type": "physical",
+          "label": "W · Lição Dura — dano real (com mínimo)",
+          "expr": "max(dv('WMinDamage'), calc('HealthPercentTotal') * tMaxHp)"
+        }
+      ],
+      "specials": [
+        {
+          "id": "illaoi-e",
+          "slot": "E",
+          "trigger": "spirit",
+          "label": "E · Teste de Espírito (acertou: arranca o espírito)"
+        }
       ]
     }
   }

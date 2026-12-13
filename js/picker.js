@@ -27,7 +27,7 @@ export function openPicker({ title, entries, filters = [], onPick, placeholder =
     const f = filter?.value || '';
     const list = entries.filter((e) => (!q || norm(e.name).includes(q)) && (!f || (e.tags || []).includes(f)));
     grid.innerHTML = list.map((e) => `<button class="pick" data-id="${esc(e.id)}" title="${esc(e.name)}">
-        <img loading="lazy" src="${esc(e.img)}" alt=""><span>${esc(e.name)}</span>${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</button>`).join('')
+        <img loading="lazy" class="${esc(e.cls || '')}" src="${esc(e.img)}" alt=""><span>${esc(e.name)}</span>${e.sub ? `<small>${esc(e.sub)}</small>` : ''}</button>`).join('')
       || '<div class="empty">Nada encontrado.</div>';
   };
   const close = () => { ov.remove(); document.removeEventListener('keydown', onKey); };

@@ -2,27 +2,27 @@
 import { $, $$, esc, fmt, pct, gameText, DAMAGE_TYPES, clamp, stripTags, ROLE_PT, ITEM_TAG_PT, tPT } from './util.js';
 import { openPicker } from './picker.js';
 import { SUMMONER_FX } from './summoners.js';
+import { STAT_ICON, DMG_ICON, ONHIT_ICON, CRIT_ICON, CRIT_HIT_ICON, laneIcon, ico } from './icons.js';
 
+const AA_ICON = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/lol/gameplay/meleeactive.png';
+const AA_RANGED = 'https://raw.communitydragon.org/latest/plugins/rcp-be-lol-game-data/global/default/assets/ux/fonts/texticons/lol/gameplay/rangedactive.png';
 const SHARD_ICON = {
   5008: 'StatModsAdaptiveForceIcon', 5005: 'StatModsAttackSpeedIcon', 5007: 'StatModsCDRScalingIcon', 5010: 'StatModsMovementSpeedIcon',
   5001: 'StatModsHealthPlusIcon', 5011: 'StatModsHealthScalingIcon', 5013: 'StatModsTenacityIcon', 5002: 'StatModsArmorIcon', 5003: 'StatModsMagicResIcon',
 };
 // Ícone genérico de ataque básico (espada), desenhado aqui para não depender de arquivo externo.
-const AA_ICON = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#1b2633"/><path d="M46 10h8v8L30 42l-8-8z" fill="#c8a55a"/><path d="M20 36l8 8-4 4-3-3-6 6-4-4 6-6-3-3z" fill="#8b9bab"/></svg>');
-const svgIcon = (bg, fg, text) => 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="${bg}"/><text x="32" y="42" font-family="Arial" font-weight="bold" font-size="28" text-anchor="middle" fill="${fg}">${text}</text></svg>`);
-const CRIT_IMG = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3031.png';
+const AA_ICON_SVG = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="8" fill="#1b2633"/><path d="M46 10h8v8L30 42l-8-8z" fill="#c8a55a"/><path d="M20 36l8 8-4 4-3-3-6 6-4-4 6-6-3-3z" fill="#8b9bab"/></svg>');
 const CRIT_OPTS = [
-  { id: 'exp', name: 'Crítico esperado (pela chance)', short: 'esperado', img: CRIT_IMG },
-  { id: 'none', name: 'Sem crítico', short: 'sem crít.', img: svgIcon('#1b2633', '#8b9bab', '0%') },
-  { id: 'always', name: 'Sempre crítico', short: 'sempre', img: svgIcon('#4a2a10', '#ffcf6b', '!!') },
+  { id: 'exp', name: 'Crítico esperado (pela chance de crítico)', img: CRIT_ICON, cls: '' },
+  { id: 'none', name: 'Sem crítico', img: CRIT_ICON, cls: 'off' },
+  { id: 'always', name: 'Sempre crítico', img: CRIT_HIT_ICON, cls: '' },
 ];
 const TYPE_OPTS = [
-  { id: '', name: 'Tipo automático (o da habilidade)', short: 'auto', img: svgIcon('#1b2633', '#dfe6ee', 'A') },
-  { id: 'physical', name: 'Físico', short: 'físico', img: svgIcon('#5a3311', '#e08a3c', 'F') },
-  { id: 'magic', name: 'Mágico', short: 'mágico', img: svgIcon('#112c52', '#5aa6ff', 'M') },
-  { id: 'true', name: 'Verdadeiro', short: 'verdad.', img: svgIcon('#3a3a3a', '#ffffff', 'V') },
+  { id: '', name: 'Tipo de dano automático (o da própria habilidade)', img: DMG_ICON.adaptive },
+  { id: 'physical', name: 'Forçar dano físico', img: DMG_ICON.physical },
+  { id: 'magic', name: 'Forçar dano mágico', img: DMG_ICON.magic },
+  { id: 'true', name: 'Forçar dano verdadeiro', img: DMG_ICON.true },
 ];
-const ONHIT_ICON = 'https://ddragon.leagueoflegends.com/cdn/16.24.1/img/item/3153.png';
 const shardImg = (id) => `https://ddragon.leagueoflegends.com/cdn/img/perk-images/StatMods/${SHARD_ICON[id] || 'StatModsAdaptiveForceIcon'}.png`;
 import { prepareSide, overview, simulate, defenseOf, buffValues, SOURCE_LABEL } from './engine.js';
 import { renderTooltip, SLOTS, abilityCtx } from './champion.js';
@@ -52,15 +52,16 @@ export const DEFAULT_STATE = {
     buffsOn: ['reg:leona-w'], manual: { armor: 0, mr: 0, shield: 0, pctRed: 0, flatRed: 0 }, startHpPct: 100, stacks: 0, runeStacks: 0,
   },
   steps: [
+    { actor: 'A', actionId: 'illaoi-e', reps: 1, crit: 'exp', onHit: true },
+    { actor: 'A', actionId: 'AA', reps: 1, crit: 'exp', onHit: true, target: 'spirit' },
+    { actor: 'A', actionId: 'illaoi-tentaculo', reps: 1, crit: 'exp', onHit: true, target: 'spirit' },
     { actor: 'A', actionId: 'illaoi-w-real', reps: 1, crit: 'exp', onHit: true },
-    { actor: 'A', actionId: 'AA', reps: 1, crit: 'exp', onHit: true },
-    { actor: 'A', actionId: 'illaoi-tentaculo', reps: 1, crit: 'exp', onHit: true },
     { actor: 'A', actionId: 'sum:SummonerDot', reps: 1, crit: 'exp', onHit: true },
   ],
   overviewCrit: 'exp',
 };
 
-const typeBadge = (t) => `<span class="dt ${DAMAGE_TYPES[t]?.cls || ''}">${esc(DAMAGE_TYPES[t]?.label || t)}</span>`;
+const typeBadge = (t) => (DMG_ICON[t] ? ico(DMG_ICON[t], `Dano ${(DAMAGE_TYPES[t]?.label || t).toLowerCase()}`, `gi dmg ${DAMAGE_TYPES[t]?.cls || ''}`) : `<span class="dt">${esc(t)}</span>`);
 const estBadge = (note) => `<span class="badge-est" title="${esc(note || 'Valor estimado: a fórmula tem partes que dependem de condições ou foram deduzidas')}">estimado</span>`;
 
 export function autoRanks(level, model) {
@@ -90,9 +91,8 @@ export class Panel {
     for (const k of ['A', 'B']) {
       const champ = this.state[k].champ;
       this.sides[k] = { model: await this.app.model(champ) };
-      const pos = this.state[k].inter?.possess;
-      if (pos && this.env.champList[pos]) await this.extraModel(pos);
     }
+    for (const st of this.state.steps || []) if (st.possess && this.env.champList[st.possess]) await this.extraModel(st.possess);
   }
 
   /** Carrega (e guarda) o modelo de outro campeão usado numa interação (ex.: alvo da possessão do Viego). */
@@ -109,90 +109,84 @@ export class Panel {
     const env = this.env;
     const realModels = {};
     for (const k of ['A', 'B']) realModels[k] = this.sides[k]?.realModel || this.sides[k]?.model;
+    this.variants = { A: { possess: {} }, B: { possess: {} } };
+    const raw = {};
     for (const k of ['A', 'B']) {
       const st = this.state[k];
-      const realModel = realModels[k];
-      if (!realModel) continue;
-      const other = k === 'A' ? 'B' : 'A';
-      st.inter ||= {};
-      const inter = this.interactionsOf(realModel);
-      let model = realModel; let possessed = null;
-      // Viego: Possessão — usa ataques, habilidades básicas, atributos base e itens do alvo; mantém a própria R, runas e feitiços.
-      if (inter.possess && st.inter.possess && this.extra?.[st.inter.possess]) {
-        possessed = this.extra[st.inter.possess];
-        model = {
-          ...possessed, realModel, possessedBy: realModel, _tips: null,
-          name: `${realModel.name} (como ${possessed.name})`,
-          slots: { ...possessed.slots, P: realModel.slots.P, R: realModel.slots.R },
-          actions: [
-            ...possessed.actions.filter((a) => a.slot !== 'R' && a.slot !== 'P'),
-            ...realModel.actions.filter((a) => a.slot === 'R'),
-            { id: 'viego-possessao', kind: 'special', slot: 'P', label: 'Passiva · Possessão (cura ao possuir)',
-              selfHeal: { expr: `calc('${inter.possess.healCalc}') / 100 * possessedMaxHp`, src: realModel.slots.P.src } },
-          ],
-          autoBuffs: possessed.autoBuffs.filter((b) => b.slot !== 'R' && b.slot !== 'P'),
-        };
-      }
-      this.fixRunes(st.runes);
+      const model = realModels[k];
+      if (!model) continue;
       this.fixRunes(st.runes);
       if (!LANES.some((l) => l.id === st.lane)) st.lane = DEFAULT_LANE[k];
       if (!Array.isArray(st.summoners) || st.summoners.length !== 2) st.summoners = [...DEFAULT_SUMS[k]];
       const nSlots = itemSlots(env, st.lane);
       st.items = Array.from({ length: nSlots }, (_, i) => st.items[i] || '');
       st.level = clamp(Number(st.level) || 1, 1, levelCap(env, st.lane));
-      // Possessão do oponente: Viego usa os itens dele
-      const items = possessed && possessed.id === realModels[other]?.id ? [...this.state[other].items] : [...st.items];
-      const side = {
-        key: k, model, realModel, possessed, lane: st.lane, summoners: [...st.summoners], level: st.level, ranks: { ...st.ranks }, items,
-        runes: st.runes, buffsOn: new Set(st.buffsOn), manual: st.manual, startHpPct: st.startHpPct, stacks: Number(st.stacks) || 0,
+      raw[k] = {
+        key: k, model, realModel: model, lane: st.lane, summoners: [...st.summoners], level: st.level, ranks: { ...st.ranks }, items: [...st.items],
+        runes: st.runes, buffsOn: [...(st.buffsOn || [])], manual: st.manual, startHpPct: st.startHpPct, stacks: Number(st.stacks) || 0,
         runeStacks: Number(st.runeStacks) || 0,
       };
-      this.sides[k] = prepareSide(side, env);
-      // Sylas: Usurpar — a ultimate do oponente com os atributos e o rank de R do Sylas
-      if (inter.usurp && st.inter.usurp && realModels[other]) {
-        const om = realModels[other];
-        for (const a of om.actions.filter((x) => x.slot === 'R')) {
-          this.sides[k].actions.push({ ...a, id: `usurp:${a.id}`, model: om, label: `R usurpada · ${a.label.replace(/^R · /, '')}`, est: true });
-        }
-      }
+      this.sides[k] = prepareSide({ ...raw[k], buffsOn: new Set(raw[k].buffsOn) }, env);
     }
-    // Mordekaiser: Reino da Morte — rouba % dos atributos do alvo enquanto durar
+    const remake = (k, extra) => prepareSide({ ...raw[k], buffsOn: new Set(raw[k].buffsOn), ...extra }, env);
     for (const k of ['A', 'B']) {
-      const s = this.sides[k]; const o = this.sides[k === 'A' ? 'B' : 'A'];
+      const s = this.sides[k]; const oKey = k === 'A' ? 'B' : 'A'; const o = this.sides[oKey];
       if (!s?.stats || !o?.stats) continue;
-      const inter = this.interactionsOf(s.realModel || s.model);
-      if (!(inter.steal && this.state[k].inter?.steal)) continue;
-      const rank = s.ranks[inter.steal.slot] || 0;
-      if (!rank) { s.notes.push('Reino da Morte: aprenda a R para roubar atributos.'); continue; }
-      const dv = (s.model.slots[inter.steal.slot].src.dv || {})[inter.steal.dv.toLowerCase()];
-      const pct = Array.isArray(dv) ? dv[rank] : (dv ?? 0.1);
-      const t = o.stats.total;
-      const stolen = { ad: t.ad * pct, ap: t.ap * pct, armor: t.armor * pct, mr: t.mr * pct, hp: t.hp * pct };
-      const neg = Object.fromEntries(Object.entries(stolen).map(([kk, v]) => [kk, -v]));
-      const rebuild = (side, extra) => prepareSide({ ...side, extraBonus: extra, buffsOn: side.buffsOn }, env);
-      const sKey = k; const oKey = k === 'A' ? 'B' : 'A';
-      const keepS = this.sides[sKey].actions.filter((a) => a.id.startsWith('usurp:'));
-      this.sides[sKey] = rebuild(s, stolen); this.sides[sKey].actions.push(...keepS);
-      this.sides[oKey] = rebuild(o, neg);
-      this.sides[sKey].notes.push(`Reino da Morte: +${Math.round(pct * 100)}% dos atributos de ${o.model.name} (DA ${fmt(stolen.ad)}, PH ${fmt(stolen.ap)}, armadura ${fmt(stolen.armor)}, RM ${fmt(stolen.mr)}, vida ${fmt(stolen.hp)}).`);
-      this.sides[oKey].notes.push(`Reino da Morte de ${s.realModel?.name || s.model.name}: −${Math.round(pct * 100)}% dos atributos principais.`);
-    }
-    // Illaoi: Teste de Espírito — % do eco e vida máxima do alvo da possessão
-    for (const k of ['A', 'B']) {
-      const s = this.sides[k]; const o = this.sides[k === 'A' ? 'B' : 'A'];
-      if (!s?.stats) continue;
-      const inter = this.interactionsOf(s.realModel || s.model);
-      if (inter.spirit && this.state[k].inter?.spirit) {
-        const rank = s.ranks[inter.spirit.slot] || 0;
-        if (rank) {
-          const r = evalCalc(s.model.slots[inter.spirit.slot].src, inter.spirit.calc, abilityCtx(s, inter.spirit.slot));
-          s.spirit = { pct: r.pct || r.v <= 1 ? r.v : r.v / 100, est: r.est };
+      const inter = this.interactionsOf(s.model);
+      // Illaoi: % do eco do Teste de Espírito (rank atual da E)
+      if (inter.spirit && (s.ranks[inter.spirit.slot] || 0) > 0) {
+        const r = evalCalc(s.model.slots[inter.spirit.slot].src, inter.spirit.calc, abilityCtx(s, inter.spirit.slot));
+        s.spiritInfo = { pct: r.v > 1 ? r.v / 100 : r.v, est: r.est };
+      }
+      // Sylas: ultimates do oponente, liberadas depois de "R · Usurpar"
+      if (inter.usurp) {
+        for (const a of o.model.actions.filter((x) => x.slot === 'R')) {
+          s.actions.push({ ...a, id: `usurp:${a.id}`, model: o.model, needs: 'usurp', label: `R usurpada · ${a.label.replace(/^R · /, '')}`, est: true });
         }
       }
-      if (s.possessed) {
-        s.possessedMaxHp = s.possessed.id === o?.model?.id || s.possessed.id === o?.realModel?.id ? o.stats.total.hp : s.stats.total.hp;
+      // Mordekaiser: variantes dos dois lados com os atributos roubados
+      if (inter.steal) {
+        const rank = s.ranks[inter.steal.slot] || 0;
+        if (rank) {
+          const dv = (s.model.slots[inter.steal.slot].src.dv || {})[inter.steal.dv.toLowerCase()];
+          const pctV = Array.isArray(dv) ? dv[rank] : (dv ?? 0.1);
+          const t = o.stats.total;
+          const stolen = { ad: t.ad * pctV, ap: t.ap * pctV, armor: t.armor * pctV, mr: t.mr * pctV, hp: t.hp * pctV };
+          const neg = Object.fromEntries(Object.entries(stolen).map(([kk, v]) => [kk, -v]));
+          s.stealInfo = { text: `Reino da Morte: ${s.model.name} rouba ${Math.round(pctV * 100)}% dos atributos de ${o.model.name} (DA ${fmt(stolen.ad)}, PH ${fmt(stolen.ap)}, armadura ${fmt(stolen.armor)}, RM ${fmt(stolen.mr)}, vida ${fmt(stolen.hp)}).` };
+          this.variants[k].steal = { self: remake(k, { extraBonus: stolen }), other: remake(oKey, { extraBonus: neg }) };
+          this.variants[k].steal.self.stealInfo = s.stealInfo;
+        }
+      }
+      // Viego: um lado "possuindo" para cada campeão escolhido nos passos
+      if (inter.possess) {
+        const wanted = new Set(this.state.steps.filter((x) => x.actor === k && x.possess).map((x) => x.possess));
+        for (const id of wanted) {
+          const pm = this.extra?.[id]; if (!pm) continue;
+          const pModel = {
+            ...pm, realModel: s.model, possessedBy: s.model, _tips: null, name: `${s.model.name} (como ${pm.name})`,
+            slots: { ...pm.slots, P: s.model.slots.P, R: s.model.slots.R },
+            actions: [...pm.actions.filter((a) => a.slot !== 'R' && a.slot !== 'P'), ...s.model.actions.filter((a) => a.slot === 'R')],
+            autoBuffs: pm.autoBuffs.filter((b) => b.slot !== 'R' && b.slot !== 'P'),
+          };
+          const isOpp = pm.id === o.model.id;
+          const v = remake(k, { model: pModel, realModel: s.model, possessed: pm, items: isOpp ? [...this.state[oKey].items] : [...raw[k].items] });
+          v.possessedMaxHp = isOpp ? o.stats.total.hp : computeStats(pm, s.level, emptyBonus()).total.hp;
+          if (!isOpp) v.notes.push(`Itens de ${pm.name} desconhecidos: usando os itens do próprio Viego.`);
+          this.variants[k].possess[id] = v;
+        }
       }
     }
+  }
+
+  /** Lado em uso num passo do cenário, conforme as interações ativas. */
+  resolveSide(k, flags) {
+    const oKey = k === 'A' ? 'B' : 'A';
+    const pos = flags.possess?.[k];
+    if (pos && this.variants?.[k]?.possess?.[pos]) return this.variants[k].possess[pos];
+    if (flags.steal === k && this.variants?.[k]?.steal) return this.variants[k].steal.self;
+    if (flags.steal === oKey && this.variants?.[oKey]?.steal) return this.variants[oKey].steal.other;
+    return this.sides[k];
   }
 
   /** Mantém a seleção de runas válida para o patch atual. */
@@ -225,7 +219,7 @@ export class Panel {
     const A = this.sides.A; const B = this.sides.B;
     const env = this.env;
     this.root.innerHTML = `
-      <div class="counter-bar grid2">${this.headHTML(A)}${this.headHTML(B)}</div>
+      <div class="counter-bar"><div class="grid2">${this.headHTML(A)}${this.headHTML(B)}</div>${this.tipPanelHTML()}</div>
       <div class="grid2">
         ${this.sideHTML(A)}
         ${this.sideHTML(B)}
@@ -237,16 +231,13 @@ export class Panel {
             ${[['exp', 'esperado (pela chance)'], ['none', 'sem crítico'], ['always', 'sempre crítico']].map(([v, l]) => `<option value="${v}" ${this.state.overviewCrit === v ? 'selected' : ''}>${l}</option>`).join('')}
           </select></label>
         </div>
-        <p class="muted">Cada ação aplicada uma vez, isolada, no oponente com a vida inicial definida em "Estado e defesa" e os estados ligados (armadura, escudo, reduções). Ataque básico já inclui efeitos "ao acertar" dos itens. São os mesmos números do 1º golpe no cenário, antes de curas, Exaustão ou Feridas Dolorosas.</p>
+        <p class="muted">Cada ação aplicada uma vez, isolada, no oponente com a vida inicial definida em "Estado e defesa" e os estados ligados (armadura, escudo, reduções). Ataque básico já inclui os efeitos de dano ao contato dos itens. São os mesmos números do 1º golpe no cenário, antes de curas, Exaustão ou Feridas Dolorosas.</p>
         <div class="grid2">
           <div class="scroll">${this.overviewHTML(A, B)}</div>
           <div class="scroll">${this.overviewHTML(B, A)}</div>
         </div>
       </div>
-      <div class="grid2" style="margin-top:.9rem">
-        ${this.abilitiesHTML(A)}
-        ${this.abilitiesHTML(B)}
-      </div>`;
+`;
     this.bind();
   }
 
@@ -259,67 +250,57 @@ export class Panel {
   /* ----------------------------- barra fixa dos campeões ----------------------------- */
   headHTML(s) {
     const k = s.key; const st = this.state[k]; const env = this.env;
-    const real = s.realModel || s.model; const m = s.model;
+    const m = s.model;
+    const lane = LANES.find((l) => l.id === st.lane) || LANES[0];
     const abil = SLOTS.map((slot) => {
       const sl = m.slots[slot]; if (!sl) return '';
       const rank = slot === 'P' ? '' : (s.ranks[slot] ?? 0);
-      return `<span class="abil" tabindex="0"><img src="${sl.icon}" alt="${esc(sl.name)}"><span class="abil-key">${slot === 'P' ? 'P' : slot}${slot === 'P' ? '' : `<small>${rank}</small>`}</span>
-        <span class="abil-tip ${k === 'B' ? 'right' : ''}">${this.abilityTipHTML(m, slot)}</span></span>`;
+      const on = this.tipOpen?.k === k && this.tipOpen?.slot === slot;
+      return `<button class="abil ${on ? 'on' : ''}" data-abil-side="${k}" data-abil-slot="${slot}" title="${esc(`${slot === 'P' ? 'Passiva' : slot} — ${sl.name} (clique para ver o resumo)`)}">
+        <img src="${sl.icon}" alt=""><span class="abil-key">${slot}${slot === 'P' ? '' : `<small>${rank}</small>`}</span></button>`;
     }).join('');
     return `<div class="head ${k}">
-      <span class="tag">${k === 'A' ? 'Seu' : 'Inimigo'}</span>
-      <button class="champ-btn" data-side="${k}" data-champ-pick title="Trocar campeão">
-        <img src="${env.patch.img.champ(real.dd.image.full)}" alt="">
-        <span><b>${esc(s.possessed ? `${real.name} → ${s.possessed.name}` : real.name)}</b> <span class="swap">▾</span><br><span class="muted">nível ${s.level} · ${fmt(s.stats.total.hp)} vida</span></span>
+      <button class="champ-btn big" data-side="${k}" data-champ-pick title="${k === 'A' ? 'Seu campeão' : 'Inimigo'} — clique para trocar">
+        <img src="${env.patch.img.champ(m.dd.image.full)}" alt="">
+        <span><b>${esc(m.name)}</b><br><span class="muted">nível ${s.level} · ${fmt(s.stats.total.hp)} vida</span></span>
       </button>
       <div class="abils">${abil}</div>
-      <label class="lane">Rota <select data-side="${k}" data-lane>${LANES.map((l) => `<option value="${l.id}" ${st.lane === l.id ? 'selected' : ''}>${l.label}</option>`).join('')}</select></label>
+      <button class="lane-btn" data-side="${k}" data-lane-pick title="Rota: ${esc(lane.label)} — clique para trocar"><img src="${laneIcon(lane.id)}" alt="${esc(lane.label)}"></button>
     </div>`;
   }
 
-  /** Quadro de resumo de uma habilidade (ao passar o mouse): descrição oficial e evolução rank a rank, sem itens. */
+  /** Quadro da habilidade clicada no topo (fica aberto até clicar de novo ou no ×). */
+  tipPanelHTML() {
+    const t = this.tipOpen; if (!t) return '';
+    const s = this.sides[t.k]; if (!s?.model?.slots[t.slot]) return '';
+    return `<div class="abil-panel ${t.k}"><button class="small ghost abil-x" data-abil-close title="Fechar">×</button>${this.abilityTipHTML(s.model, t.slot)}</div>`;
+  }
+
+  /** Resumo de uma habilidade: descrição oficial formatada e evolução rank a rank, sem itens. */
   abilityTipHTML(m, slot) {
     m._tips ||= {};
     if (m._tips[slot]) return m._tips[slot];
     const sl = m.slots[slot];
     const idx = ['Q', 'W', 'E', 'R'].indexOf(slot);
-    const dd = (slot === 'P' || slot === 'R') && m.possessedBy ? m.possessedBy.dd : m.dd; // Viego possuindo: P e R continuam dele
+    const dd = (slot === 'P' || slot === 'R') && m.possessedBy ? m.possessedBy.dd : m.dd;
     const ddSpell = slot === 'P' ? dd.passive : dd.spells?.[idx];
-    const desc = stripTags(ddSpell?.description || '').slice(0, 420);
     const maxRank = slot === 'P' ? 0 : (sl.maxRank ?? 5);
     const ranks = Array.from({ length: maxRank }, (_, i) => i + 1);
-    // atributos base do campeão no nível típico de cada rank (sem itens nem runas)
     const meAt = (lv) => computeStats(m, lv, emptyBonus());
     const rLevel = (r) => (slot === 'R' ? [6, 11, 16][r - 1] : Math.min(18, r * 2 - 1));
     const rows = m.actions.filter((a) => a.slot === slot && a.calc).slice(0, 6).map((a) => {
       const src = a.ref ? (sl.src.refs(a.ref) || sl.src) : sl.src;
       const cols = slot === 'P' ? [1, 6, 11, 18].map((lv) => evalCalc(src, a.calc, { rank: Math.max(1, Math.ceil(lv / 6)), level: lv, me: meAt(lv), statNames: this.sides.A.statNames, stacks: 0, isRanged: m.isRanged }))
         : ranks.map((r) => evalCalc(src, a.calc, { rank: r, level: rLevel(r), me: meAt(rLevel(r)), statNames: this.sides.A.statNames, stacks: 0, isRanged: m.isRanged }));
-      return `<tr><td>${esc(a.label.split(' — ').pop())}</td>${cols.map((v) => `<td>${v.pct ? pct(v.v, 1) : fmt(v.v)}</td>`).join('')}</tr>`;
+      return `<tr><td>${a.type ? typeBadge(a.type) : ''} ${esc(a.label.split(' — ').pop())}</td>${cols.map((v) => `<td>${v.pct ? pct(v.v, 1) : fmt(v.v)}</td>`).join('')}</tr>`;
     }).join('');
     const head = slot === 'P' ? ['nív. 1', 'nív. 6', 'nív. 11', 'nív. 18'] : ranks.map((r) => `rank ${r}`);
-    const html = `<b>${slot === 'P' ? 'Passiva' : slot} — ${esc(sl.name)}</b>
-      <div class="tip-desc">${esc(desc)}</div>
-      ${sl.cooldown ? `<div class="tip-meta">Recarga: ${sl.cooldown.slice(0, maxRank || 1).join(' / ')}s${sl.cost?.some(Boolean) ? ` · Custo: ${sl.cost.slice(0, maxRank || 1).join(' / ')}` : ''}</div>` : ''}
+    const html = `<div class="tip-head"><img src="${sl.icon}" alt=""><div><b class="tip-title">${esc(sl.name)}</b><div class="muted">${slot === 'P' ? 'Passiva' : `Habilidade ${slot}`}</div>
+        ${sl.cooldown ? `<div class="tip-meta">${ico(STAT_ICON.cooldown, 'Recarga')} ${sl.cooldown.slice(0, maxRank || 1).join(' / ')}s${sl.cost?.some(Boolean) ? ` &nbsp; ${ico(STAT_ICON.mana, 'Custo')} ${sl.cost.slice(0, maxRank || 1).join(' / ')}` : ''}</div>` : ''}</div></div>
+      <div class="tip-desc game-text">${gameText(ddSpell?.description || '')}</div>
       ${rows ? `<table class="tip-table"><tr><th>valor</th>${head.map((h) => `<th>${h}</th>`).join('')}</tr>${rows}</table><div class="tip-meta">${slot === 'P' ? 'Por nível do campeão' : `Rank a rank (no nível ${ranks.map(rLevel).join('/')})`}, só com os atributos base: sem itens nem runas. Os números da sua build ficam no cenário.</div>` : ''}`;
     m._tips[slot] = html;
     return html;
-  }
-
-  /** Interações especiais do campeão (cadastradas em formulas/). */
-  interactionsHTML(s) {
-    const k = s.key; const st = this.state[k]; const inter = this.interactionsOf(s.realModel || s.model);
-    if (!Object.keys(inter).length) return '';
-    const other = this.sides[k === 'A' ? 'B' : 'A'];
-    const parts = [];
-    if (inter.spirit) parts.push(`<label><input type="checkbox" data-side="${k}" data-inter="spirit" ${st.inter?.spirit ? 'checked' : ''}> E acertou: espírito de ${esc(other.model.name)} arrancado</label>
-      <div class="buff-vals">${s.spirit ? `Eco: ${pct(s.spirit.pct, 1)} do dano bruto no espírito vira dano verdadeiro no campeão. Nos passos, clique no alvo para escolher campeão ou espírito.` : st.inter?.spirit ? 'Aprenda a E (rank ≥ 1).' : 'Golpes no espírito ecoam no campeão como dano verdadeiro.'}</div>`);
-    if (inter.possess) parts.push(`<div class="row"><button class="small" data-side="${k}" data-possess-pick>${s.possessed ? `Possuindo: ${esc(s.possessed.name)} — trocar` : 'Possuir um campeão…'}</button>
-      ${s.possessed ? `<button class="small ghost" data-side="${k}" data-possess-clear>encerrar possessão</button>` : ''}</div>
-      <div class="buff-vals">Usa ataques, Q/W/E, atributos base e itens do possuído (itens do oponente se for ele); mantém runas, feitiços e a R.</div>`);
-    if (inter.usurp) parts.push(`<label><input type="checkbox" data-side="${k}" data-inter="usurp" ${st.inter?.usurp ? 'checked' : ''}> R: usurpar a ultimate de ${esc(other.model.name)}</label>`);
-    if (inter.steal) parts.push(`<label><input type="checkbox" data-side="${k}" data-inter="steal" ${st.inter?.steal ? 'checked' : ''}> R ativa: ${esc(other.model.name)} no Reino da Morte</label>`);
-    return `<details ${this.det(`${k}-inter`, true)} data-dk="${k}-inter"><summary>Interações especiais</summary><div class="stack" style="margin-top:.4rem">${parts.join('')}</div></details>`;
   }
 
   /* ----------------------------- um lado ----------------------------- */
@@ -340,9 +321,10 @@ export class Panel {
     };
     const itemNames = st.items.map((id) => env.allItems[id]?.name).filter(Boolean);
     const cap = levelCap(env, st.lane); const nSlots = itemSlots(env, st.lane);
+    const L = (key, label) => `${ico(STAT_ICON[key], label)} ${label}`;
     const statRows = [
-      ['Vida', b.hp, t.hp - b.hp, t.hp], ['Mana', b.mana, t.mana - b.mana, t.mana], ['Dano de Ataque', b.ad, t.ad - b.ad, t.ad],
-      ['Poder de Habilidade', 0, t.ap, t.ap], ['Armadura', b.armor, t.armor - b.armor, t.armor], ['Resistência Mágica', b.mr, t.mr - b.mr, t.mr],
+      [L('hp', 'Vida'), b.hp, t.hp - b.hp, t.hp], [L('mana', 'Mana'), b.mana, t.mana - b.mana, t.mana], [L('ad', 'Dano de Ataque'), b.ad, t.ad - b.ad, t.ad],
+      [L('ap', 'Poder de Habilidade'), 0, t.ap, t.ap], [L('armor', 'Armadura'), b.armor, t.armor - b.armor, t.armor], [L('mr', 'Resistência Mágica'), b.mr, t.mr - b.mr, t.mr],
     ];
     const notes = [...(s.notes || [])];
     if (!m.hasFormulas) notes.push('Este patch não tem as fórmulas deste campeão no CommunityDragon: só atributos.');
@@ -366,20 +348,19 @@ export class Panel {
       </div>
       <div class="muted item-names">${itemNames.length ? itemNames.map(esc).join(' · ') : 'Clique num quadrado para escolher um item.'}${nSlots > 6 ? ' · 7º espaço: missão do Atirador' : ''}</div>
       ${this.runesOpen?.[k] ? `<div class="rune-editor">${this.runesHTML(s)}</div>` : ''}
-      ${this.interactionsHTML(s)}
       <details ${this.det(`${k}-state`, true)} data-dk="${k}-state"><summary>Estado e defesa</summary>${this.stateHTML(s, def)}</details>
       <details ${this.det(`${k}-stats`, true)} data-dk="${k}-stats"><summary>Atributos (nível ${s.level})</summary>
         <table class="stats-table">
           <tr><th>Atributo</th><th>Base</th><th>Bônus</th><th>Total</th></tr>
           ${statRows.map(([l, bv, bo, tv]) => `<tr><td>${l}</td><td>${fmt(bv)}</td><td class="bonus">${bo ? '+' + fmt(bo) : ''}</td><td>${fmt(tv)}</td></tr>`).join('')}
-          <tr><td>Velocidade de Ataque</td><td>${fmt(b.attackSpeed, 3)}</td><td class="bonus">+${pct(t.as)}</td><td>${fmt(t.attackSpeed, 3)}${t.attackSpeedUncapped > 2.5 ? ' (limite)' : ''}</td></tr>
-          <tr><td>Chance de Crítico</td><td></td><td></td><td>${pct(t.critChance, 0)} · dano ${pct(s.critMult, 0)}</td></tr>
-          <tr><td>Letalidade / % Pen. Armadura</td><td></td><td></td><td>${fmt(t.lethality)} / ${pct(t.armorPenPct, 0)}</td></tr>
-          <tr><td>Pen. Mágica / % Pen. Mágica</td><td></td><td></td><td>${fmt(t.magicPen)} / ${pct(t.magicPenPct, 0)}</td></tr>
-          <tr><td>Aceleração de Habilidade</td><td></td><td></td><td>${fmt(t.haste)}</td></tr>
-          <tr><td>Velocidade de Movimento</td><td></td><td></td><td>${fmt(t.ms)}</td></tr>
-          <tr><td>Roubo de Vida / Vampirismo Universal</td><td></td><td></td><td>${pct(t.lifesteal || 0, 0)} / ${pct(t.omnivamp || 0, 0)}</td></tr>
-          <tr><td>Vida efetiva (físico / mágico)</td><td></td><td></td><td>${fmt(ehpP)} / ${fmt(ehpM)}</td></tr>
+          <tr><td>${L('as', 'Velocidade de Ataque')}</td><td>${fmt(b.attackSpeed, 3)}</td><td class="bonus">+${pct(t.as)}</td><td>${fmt(t.attackSpeed, 3)}${t.attackSpeedUncapped > 2.5 ? ' (limite)' : ''}</td></tr>
+          <tr><td>${L('critChance', 'Chance de Crítico')}</td><td></td><td></td><td>${pct(t.critChance, 0)} · dano ${pct(s.critMult, 0)}</td></tr>
+          <tr><td>${L('lethality', 'Letalidade / % Pen. Armadura')}</td><td></td><td></td><td>${fmt(t.lethality)} / ${pct(t.armorPenPct, 0)}</td></tr>
+          <tr><td>${L('magicPen', 'Pen. Mágica / % Pen. Mágica')}</td><td></td><td></td><td>${fmt(t.magicPen)} / ${pct(t.magicPenPct, 0)}</td></tr>
+          <tr><td>${L('haste', 'Aceleração de Habilidade')}</td><td></td><td></td><td>${fmt(t.haste)}</td></tr>
+          <tr><td>${L('ms', 'Velocidade de Movimento')}</td><td></td><td></td><td>${fmt(t.ms)}</td></tr>
+          <tr><td>${L('lifesteal', 'Roubo de Vida / Vampirismo Universal')}</td><td></td><td></td><td>${pct(t.lifesteal || 0, 0)} / ${pct(t.omnivamp || 0, 0)}</td></tr>
+          <tr><td>${L('healShield', 'Vida efetiva (físico / mágico)')}</td><td></td><td></td><td>${fmt(ehpP)} / ${fmt(ehpM)}</td></tr>
         </table>
         <p class="muted">Vida efetiva usa armadura e RM com os estados ligados, sem penetração do oponente. Força adaptativa virou ${s.stats.adaptiveTo === 'ad' ? 'Dano de Ataque' : 'Poder de Habilidade'}.</p>
       </details>
@@ -410,11 +391,13 @@ export class Panel {
   }
 
   /** Ícone de uma ação ou componente (habilidade, item, runa, feitiço, ataque básico). */
-  actionIcon(sideKey, a) {
+  actionIcon(sideKey, a, model = null) {
     const side = this.sides[sideKey]; const env = this.env;
     const kind = a.kind || a.source;
-    if (kind === 'attack') return AA_ICON;
-    if (kind === 'ability' && a.slot && side.model.slots[a.slot]) return side.model.slots[a.slot].icon;
+    const m = a.model || model || side.model;
+    if (kind === 'attack') return m.isRanged ? AA_RANGED : AA_ICON;
+    if ((kind === 'ability' || kind === 'special') && a.slot && m.slots[a.slot]) return m.slots[a.slot].icon;
+    if ((kind === 'ability' || kind === 'special') && a.slot && side.model.slots[a.slot]) return side.model.slots[a.slot].icon;
     if (kind === 'item' && a.itemId) return env.patch.img.item(a.itemId);
     if (kind === 'rune' && a.runeId) {
       const rr = env.trees.flatMap((t) => t.slots.flatMap((sl) => sl.runes)).find((x) => x.id === Number(a.runeId));
@@ -530,13 +513,15 @@ export class Panel {
   /* ----------------------------- cenário ----------------------------- */
   scenarioHTML() {
     const steps = this.state.steps;
-    const sideOf = (k) => this.sides[k];
-    const champImg = (k) => this.env.patch.img.champ((sideOf(k).realModel || sideOf(k).model).dd.image.full);
-    const short = (label) => label.replace(/^(Item|Runa|Feitiço) · /, '');
-    const sim = simulate(this.sides, steps, this.env.registry.settings);
-    const compTable = (r) => `<table class="result comp-table">
-        <tr><th>Componente</th><th>Tipo</th><th class="num">Bruto</th><th class="num">Resist. → multiplicador</th><th class="num">Reduções</th><th class="num">Escudo</th><th class="num">Final</th><th class="num">Vida depois</th></tr>
-        ${r.comps.map((c) => `<tr><td><span class="who"><img class="ico sm" src="${this.actionIcon(r.actor, c)}" alt="" title="${esc(SOURCE_LABEL[c.source] || c.source)}"> ${esc(short(c.label))}</span> ${c.est ? estBadge(c.note) : ''}${c.note ? `<br><small>${esc(c.note)}</small>` : ''}</td>
+    const env = this.env;
+    const sim = simulate(this.sides, steps, env.registry.settings, (k, f) => this.resolveSide(k, f));
+    this.stepSides = [];
+    const champImg = (m) => env.patch.img.champ(m.dd.image.full);
+    const baseModel = (k) => this.sides[k].model;
+    const short = (label) => label.replace(/^(Item|Runa|Feitiço|Interação) · /, '');
+    const compTable = (r, comps, title) => `<table class="result comp-table">
+        <tr><th>${title}</th><th></th><th class="num">Bruto</th><th class="num">Resist. → multiplicador</th><th class="num">Reduções</th><th class="num">Escudo</th><th class="num">Final</th><th class="num">Vida depois</th></tr>
+        ${comps.map((c) => `<tr><td><span class="who"><img class="ico sm" src="${this.actionIcon(r.actor, c, r.atkModel)}" alt="" title="${esc(SOURCE_LABEL[c.source] || c.source || '')}"> ${esc(short(c.label))}</span> ${c.est ? estBadge(c.note) : ''}${c.note ? `<br><small>${esc(c.note)}</small>` : ''}</td>
           <td>${typeBadge(c.type)}</td><td class="num">${fmt(c.raw)}</td>
           <td class="num">${c.effRes != null ? `${fmt(c.effRes)} → ×${c.mult.toFixed(3)}` : '—'}${c.amp || c.ampNotes?.length ? `<br>${c.amp ? '+' + pct(c.amp) + ' ' : ''}(${esc(c.ampNotes.join(', '))})` : ''}</td>
           <td class="num">${c.flatRed ? '-' + fmt(c.flatRed) : ''}${c.afterRes - c.final - c.flatRed > 0.5 ? ` -${fmt(c.afterRes - c.final - c.flatRed)}%` : ''}</td>
@@ -544,46 +529,62 @@ export class Panel {
       </table>`;
 
     const stepCards = steps.map((st, i) => {
-      const acts = sideOf(st.actor).actions;
-      if (!acts.some((a) => a.id === st.actionId)) st.actionId = acts[0]?.id;
-      const act = acts.find((a) => a.id === st.actionId);
-      const other = st.actor === 'A' ? 'B' : 'A';
       const r = sim.rows[i];
-      const spiritOk = !!sideOf(st.actor).spirit;
+      const flags = r?.flagsBefore || { spirit: {}, possess: {}, usurp: {} };
+      const other = st.actor === 'A' ? 'B' : 'A';
+      const side = this.resolveSide(st.actor, flags); this.stepSides[i] = side;
+      const oside = this.resolveSide(other, flags);
+      const act = r?.action || side.actions.find((a) => a.id === st.actionId);
+      const spiritOk = !!flags.spirit?.[st.actor];
       const onSpirit = spiritOk && st.target === 'spirit';
-      const crit = CRIT_OPTS.find((o) => o.id === (st.crit || 'exp'));
-      const typ = TYPE_OPTS.find((o) => o.id === (st.typeOverride || ''));
-      const types = r && !r.missing ? [...new Set(r.comps.map((c) => c.type))] : [];
-      const est = r && !r.missing && r.comps.some((c) => c.est);
-      const result = !r || r.missing ? '<span class="muted">ação não disponível</span>'
-        : !r.comps.length ? `<span class="muted">sem dano direto</span><span class="res-hp">${hpBar(r.hpAfter, r.shieldAfter, r.maxHp)}</span>`
-        : `<span class="res-types">${types.map(typeBadge).join(' ') || '<span class="muted">sem dano</span>'}</span>
-           <span class="res-num" title="dano bruto → dano final">${fmt(r.raw)} → <b>${fmt(r.total)}</b></span>${est ? estBadge('Há componentes estimados: abra os detalhes') : ''}
-           <span class="res-hp">${hpBar(r.hpAfter, r.shieldAfter, r.maxHp)}</span>`;
+      const crit = CRIT_OPTS.find((o) => o.id === (st.crit || 'exp')) || CRIT_OPTS[0];
+      const typ = TYPE_OPTS.find((o) => o.id === (st.typeOverride || '')) || TYPE_OPTS[0];
+      const isAttack = act?.kind === 'attack';
+      const tName = oside.model.name;
+      const possessBtn = act?.trigger === 'possess' ? `<button class="ico-btn possess" data-step-possess="${i}" title="${st.possess ? `Possuindo ${esc(env.champList[st.possess]?.name || st.possess)} — clique para trocar` : 'Escolher o campeão possuído'}">${st.possess && env.champList[st.possess] ? `<img src="${env.patch.img.champ(env.champList[st.possess].image.full)}" alt="">` : '<span class="plus">?</span>'}</button>` : '';
+      let result;
+      if (!r || r.missing) result = `<span class="muted">${esc(r?.why || 'ação não disponível')}</span>`;
+      else {
+        const types = [...new Set(r.comps.map((c) => c.type))];
+        const est = r.comps.some((c) => c.est);
+        const champPart = r.comps.length
+          ? `<span class="res-part" title="Dano em ${esc(tName)}${onSpirit ? ' (eco do espírito)' : ''}: bruto → final, depois de armadura/resistência, reduções e escudo">
+              <img class="mini-champ" src="${champImg(oside.model)}" alt="">${types.map(typeBadge).join('')}
+              <span class="res-num">${fmt(r.raw)} → <b>${fmt(r.total)}</b></span>${est ? estBadge('Há componentes estimados: abra os detalhes') : ''}</span>`
+          : '<span class="muted">sem dano direto</span>';
+        const spiritPart = r.spirit ? `<span class="res-part spirit" title="Dano no espírito de ${esc(tName)}: bruto → final (mesma armadura e resistência do campeão, sem o escudo dele)">
+              <span class="spirit-face"><img src="${champImg(oside.model)}" alt=""></span>
+              <span class="res-num">${fmt(r.spirit.raw)} → <b>${fmt(r.spirit.final)}</b></span>
+              <span class="res-hp sm">${hpBar(r.spirit.hpAfter, 0, r.spirit.max)}</span></span><span class="res-arrow" title="eco: ${(r.spirit.pct * 100).toFixed(1)}% do dano bruto vira dano verdadeiro no campeão">⟶ ${(r.spirit.pct * 100).toFixed(0)}%</span>` : '';
+        result = `${spiritPart}${champPart}<span class="res-hp">${hpBar(r.hpAfter, r.shieldAfter, r.maxHp)}</span>`;
+      }
       const extra = r && !r.missing && (r.heal || r.effects.length) ? `<div class="step-extra">
           ${r.effects.map((e) => `<div class="fx">✦ ${esc(e)}</div>`).join('')}
-          ${r.heal ? `<div class="heal">✚ <b>${esc(sideOf(r.actor).model.name)} cura ${fmt(r.heal.net)}</b> ${r.heal.est ? estBadge('Cura com partes estimadas') : ''}
+          ${r.heal ? `<div class="heal">✚ <b>${esc(side.model.name)} cura ${fmt(r.heal.net)}</b> ${r.heal.est ? estBadge('Cura com partes estimadas') : ''}
             <small>(${r.heal.parts.map((p) => `${esc(p.label)}: ${fmt(p.v)}`).join(' · ')}${r.heal.cut ? ` · −${pct(r.heal.cut, 0)} Feridas Dolorosas (${esc(r.heal.cutFrom)})` : ''}${r.heal.wasted > 0.5 ? ` · ${fmt(r.heal.wasted)} acima da vida máxima` : ''})</small>
             <span class="res-hp">${hpBar(r.actorHp, r.actorShield, r.actorMaxHp)}</span></div>` : ''}
-          ${!r.heal && r.action.kind === 'summoner' ? `<div class="res-hp"><small>${esc(sideOf(r.actor).model.name)}:</small> ${hpBar(r.actorHp, r.actorShield, r.actorMaxHp)}</div>` : ''}
+          ${!r.heal && r.action.kind === 'summoner' ? `<div class="res-hp"><small>${esc(side.model.name)}:</small> ${hpBar(r.actorHp, r.actorShield, r.actorMaxHp)}</div>` : ''}
         </div>` : '';
+      const details = r && !r.missing && (r.comps.length || r.spirit) ? `<details ${this.det(`step-${i}`, false)} data-dk="step-${i}" class="step-det"><summary>como chegou nesse número</summary><div class="scroll">
+          ${r.spirit ? compTable(r, r.spirit.comps, `No espírito de ${esc(tName)}`) : ''}${r.comps.length ? compTable(r, r.comps, r.spirit ? `Eco em ${esc(tName)}` : 'Componente') : ''}</div></details>` : '';
       return `<div class="step-card actor-${st.actor}">
         <div class="step-ctrl">
           <span class="step-n">${i + 1}</span>
-          <button class="ico-btn actor" data-step-flip="${i}" title="${esc(sideOf(st.actor).model.name)} ataca — clique para trocar quem ataca"><img src="${champImg(st.actor)}" alt=""></button>
+          <button class="ico-btn actor" data-step-flip="${i}" title="${esc(side.model.name)} ataca — clique para trocar quem ataca"><img src="${champImg(baseModel(st.actor))}" alt=""></button>
           <span class="arrow">→</span>
-          <button class="ico-btn tgt ${onSpirit ? 'spirit' : ''}" data-step-target="${i}" ${spiritOk ? '' : 'disabled'} title="${onSpirit ? `alvo: espírito de ${esc(sideOf(other).model.name)} (E da Illaoi) — clique para voltar ao campeão` : `alvo: ${esc(sideOf(other).model.name)}${spiritOk ? ' — clique para golpear o espírito' : ''}`}"><img src="${champImg(other)}" alt="">${onSpirit ? '<span class="spirit-tag">espírito</span>' : ''}</button>
-          <button class="ico-btn act" data-step-pick="${i}" title="${esc(act?.label || 'escolher ação')} — clique para trocar"><img src="${act ? this.actionIcon(st.actor, act) : AA_ICON}" alt=""></button>
+          <button class="ico-btn tgt ${onSpirit ? 'spirit' : ''}" data-step-target="${i}" ${spiritOk ? '' : 'disabled'} title="${onSpirit ? `Alvo: espírito de ${esc(tName)} — clique para golpear o campeão` : spiritOk ? `Alvo: ${esc(tName)} — clique para golpear o espírito` : `Alvo: ${esc(tName)}`}"><img src="${champImg(oside.model)}" alt="">${onSpirit ? '<span class="spirit-tag">espírito</span>' : spiritOk ? '<span class="spirit-dot" title="espírito disponível"></span>' : ''}</button>
+          <button class="ico-btn act" data-step-pick="${i}" title="${esc(act?.label || 'escolher ação')} — clique para trocar"><img src="${act ? this.actionIcon(st.actor, act, side.model) : AA_ICON}" alt=""></button>
+          ${possessBtn}
           <span class="act-name" title="${esc(act?.label || '')}">${esc(short(act?.label || ''))}</span>
           <label class="reps" title="Quantas vezes repete (tiques, golpes)">× <input type="number" min="1" max="50" data-step="${i}" data-sf="reps" value="${st.reps || 1}"></label>
-          <button class="chip" data-step-crit="${i}" title="Crítico: ${crit.name} — clique para trocar"><img src="${crit.img}" alt="">${crit.short}</button>
-          <button class="chip" data-step-type="${i}" title="Tipo de dano: ${typ.name} — clique para trocar"><img src="${typ.img}" alt="">${typ.short}</button>
-          <button class="chip ${st.onHit !== false ? 'on' : 'off'}" data-step-onhit="${i}" title="Efeitos ao acertar dos itens no ataque básico: ${st.onHit !== false ? 'ligados' : 'desligados'}"><img src="${ONHIT_ICON}" alt="">${st.onHit !== false ? 'ao acertar' : 'sem'}</button>
-          <button class="small ghost" data-step-del="${i}" title="remover passo">×</button>
+          ${isAttack || act?.canCrit ? `<button class="chip-ico ${crit.cls}" data-step-crit="${i}" title="Crítico: ${esc(crit.name)} — clique para trocar"><img src="${crit.img}" alt=""></button>` : ''}
+          ${act && act.kind !== 'special' && act.kind !== 'summoner' ? `<button class="chip-ico" data-step-type="${i}" title="${esc(typ.name)} — clique para trocar"><img src="${typ.img}" alt=""></button>` : ''}
+          ${isAttack ? `<button class="chip-ico ${st.onHit !== false ? '' : 'off'}" data-step-onhit="${i}" title="Dano ao contato dos itens: ${st.onHit !== false ? 'ligado' : 'desligado'} — clique para ${st.onHit !== false ? 'desligar' : 'ligar'}"><img src="${ONHIT_ICON}" alt=""></button>` : ''}
+          <button class="small ghost" data-step-del="${i}" title="Remover este golpe">×</button>
         </div>
         <div class="step-res">${result}</div>
         ${extra}
-        ${r && !r.missing && r.comps.length ? `<details ${this.det(`step-${i}`, false)} data-dk="step-${i}" class="step-det"><summary>como chegou nesse número (${r.comps.length} componente${r.comps.length > 1 ? 's' : ''})</summary><div class="scroll">${compTable(r)}</div></details>` : ''}
+        ${details}
       </div>`;
     }).join('');
 
@@ -591,14 +592,25 @@ export class Panel {
     const healed = (k) => sim.end[k].healed;
     return `<div class="row spread"><h2>Cenário (sequência de golpes)</h2>
         <div class="row">
-          <button data-add-step="A" class="add-step"><img class="ico sm" src="${champImg('A')}" alt=""> + passo</button>
-          <button data-add-step="B" class="add-step"><img class="ico sm" src="${champImg('B')}" alt=""> + passo</button>
+          <button data-add-step="A" class="add-step" title="Adicionar golpe de ${esc(baseModel('A').name)}"><img class="ico sm" src="${champImg(baseModel('A'))}" alt=""> + golpe</button>
+          <button data-add-step="B" class="add-step" title="Adicionar golpe de ${esc(baseModel('B').name)}"><img class="ico sm" src="${champImg(baseModel('B'))}" alt=""> + golpe</button>
           <button class="ghost" data-example>Exemplo Illaoi × Leona</button>
           <button class="ghost" data-clear-steps>Limpar</button>
         </div></div>
-      <p class="muted">Cada linha é um golpe: clique nas imagens para trocar quem ataca, o alvo, a ação, o crítico e o tipo de dano. O resultado aparece na própria linha e usa a vida, o escudo e os estados que sobraram do golpe anterior.</p>
-      <div class="steps">${stepCards || '<div class="empty">Adicione passos para simular uma troca.</div>'}</div>
-      ${steps.length ? `<div class="scen-total">${['A', 'B'].map((k) => `<div class="who"><img class="ico" src="${champImg(k)}" alt=""> ${esc(sideOf(k).model.name)}: causou <b>${fmt(dealt(k))}</b>${healed(k) ? ` · curou <b>${fmt(healed(k))}</b>` : ''} ${hpBar(sim.end[k].hp, sim.end[k].shield, sideOf(k).stats.total.hp)}</div>`).join('')}</div>` : ''}`;
+      <p class="muted">Cada linha é um golpe; clique nas imagens para trocar quem ataca, o alvo, a ação, o crítico, o tipo de dano e o dano ao contato (pare o mouse sobre um ícone para ver o que ele faz). Interações como o E da Illaoi, a R do Mordekaiser e do Sylas e a possessão do Viego são ações da própria sequência e valem a partir do golpe em que acontecem.</p>
+      <div class="steps">${stepCards || '<div class="empty">Adicione golpes para simular uma troca.</div>'}</div>
+      ${steps.length ? `<div class="scen-total">${['A', 'B'].map((k) => `<div class="who"><img class="ico" src="${champImg(baseModel(k))}" alt=""> ${esc(baseModel(k).name)}: causou <b>${fmt(dealt(k))}</b>${healed(k) ? ` · curou <b>${fmt(healed(k))}</b>` : ''} ${hpBar(sim.end[k].hp, sim.end[k].shield, this.sides[k].stats.total.hp)}</div>`).join('')}</div>` : ''}`;
+  }
+
+  /** Viego: escolher o campeão possuído num passo. */
+  pickPossess(st, changed) {
+    const env = this.env;
+    const list = Object.values(env.champList).filter((c) => c.id !== 'Viego').sort((a, b) => a.name.localeCompare(b.name, 'pt'));
+    openPicker({
+      title: 'Viego possui qual campeão?', placeholder: 'Buscar campeão…',
+      entries: list.map((c) => ({ id: c.id, name: c.name, img: env.patch.img.champ(c.image.full), tags: c.tags })),
+      onPick: async (id) => { await this.extraModel(id); st.possess = id; changed(); },
+    });
   }
 
   /* ----------------------------- eventos ----------------------------- */
@@ -616,7 +628,7 @@ export class Panel {
         entries: list.map((c) => ({ id: c.id, name: c.name, img: env.patch.img.champ(c.image.full), tags: c.tags })),
         filters: roles.map((r) => ({ value: r, label: tPT(ROLE_PT, r) })),
         onPick: async (id) => {
-          S[k].champ = id; S[k].buffsOn = []; S[k].inter = {};
+          S[k].champ = id; S[k].buffsOn = [];
           this.root.querySelector(`.side.${k}`)?.insertAdjacentHTML('afterbegin', '<div class="muted"><span class="spinner"></span> carregando…</div>');
           this.sides[k] = { model: await app.model(id) };
           S[k].ranks = autoRanks(S[k].level, this.sides[k].model);
@@ -644,19 +656,6 @@ export class Panel {
       if (S.ui.open[el.dataset.dk] === el.open) return;
       S.ui.open[el.dataset.dk] = el.open;
       localStorage.setItem('lollab-state-v1', JSON.stringify(S)); // só salva: não redesenha a tela
-    }));
-    $$('[data-inter]', root).forEach((el) => el.addEventListener('change', () => {
-      const k = el.dataset.side; S[k].inter ||= {}; S[k].inter[el.dataset.inter] = el.checked; changed();
-    }));
-    $$('[data-possess-clear]', root).forEach((el) => el.addEventListener('click', () => { S[el.dataset.side].inter.possess = ''; changed(); }));
-    $$('[data-possess-pick]', root).forEach((el) => el.addEventListener('click', () => {
-      const k = el.dataset.side;
-      const list = Object.values(env.champList).sort((a, b) => a.name.localeCompare(b.name, 'pt'));
-      openPicker({
-        title: 'Possuir qual campeão?', placeholder: 'Buscar campeão…',
-        entries: list.map((c) => ({ id: c.id, name: c.name, img: env.patch.img.champ(c.image.full), tags: c.tags })),
-        onPick: async (id) => { await this.extraModel(id); S[k].inter ||= {}; S[k].inter.possess = id; changed(); },
-      });
     }));
     $$('[data-rune-toggle]', root).forEach((el) => el.addEventListener('click', () => {
       const k = el.dataset.side; (this.runesOpen ||= {})[k] = !this.runesOpen[k]; this.render();
@@ -727,16 +726,34 @@ export class Panel {
       changed();
     }));
     $$('[data-step-pick]', root).forEach((el) => el.addEventListener('click', () => {
-      const st = S.steps[Number(el.dataset.stepPick)]; const side = this.sides[st.actor];
-      const entries = side.actions.map((a) => ({ id: a.id, name: a.label.replace(/^(Item|Runa|Feitiço) · /, ''), img: this.actionIcon(st.actor, a),
+      const i = Number(el.dataset.stepPick); const st = S.steps[i];
+      const side = this.stepSides?.[i] || this.sides[st.actor];
+      const entries = side.actions.map((a) => ({ id: a.id, name: a.label.replace(/^(Item|Runa|Feitiço) · /, ''), img: this.actionIcon(st.actor, a, side.model),
         sub: SOURCE_LABEL[a.kind] || a.kind, tags: [SOURCE_LABEL[a.kind] || a.kind] }));
       const kinds = [...new Set(entries.map((e) => e.sub))];
       openPicker({ title: `Ação de ${side.model.name}`, placeholder: 'Buscar ação…', entries, filters: kinds.map((x) => ({ value: x, label: x })),
-        onPick: (id) => { st.actionId = id; changed(); } });
+        onPick: async (id) => {
+          st.actionId = id;
+          const act = side.actions.find((x) => x.id === id);
+          if (act?.trigger === 'possess' && !st.possess) { this.pickPossess(st, changed); return; }
+          changed();
+        } });
+    }));
+    $$('[data-step-possess]', root).forEach((el) => el.addEventListener('click', () => this.pickPossess(S.steps[Number(el.dataset.stepPossess)], changed)));
+    $$('[data-abil-slot]', root).forEach((el) => el.addEventListener('click', () => {
+      const t = { k: el.dataset.abilSide, slot: el.dataset.abilSlot };
+      this.tipOpen = this.tipOpen && this.tipOpen.k === t.k && this.tipOpen.slot === t.slot ? null : t;
+      this.render();
+    }));
+    $('[data-abil-close]', root)?.addEventListener('click', () => { this.tipOpen = null; this.render(); });
+    $$('[data-lane-pick]', root).forEach((el) => el.addEventListener('click', () => {
+      const k = el.dataset.side;
+      openPicker({ title: 'Rota', entries: LANES.map((l) => ({ id: l.id, name: l.label, img: laneIcon(l.id) })),
+        onPick: (id) => { S[k].lane = id; changed(); } });
     }));
     $$('[data-step-crit]', root).forEach((el) => el.addEventListener('click', () => {
       const st = S.steps[Number(el.dataset.stepCrit)];
-      openPicker({ title: 'Crítico neste golpe', entries: CRIT_OPTS.map((o) => ({ id: o.id, name: o.name, img: o.img })), onPick: (id) => { st.crit = id; changed(); } });
+      openPicker({ title: 'Crítico neste golpe', entries: CRIT_OPTS.map((o) => ({ id: o.id, name: o.name, img: o.img, cls: o.cls })), onPick: (id) => { st.crit = id; changed(); } });
     }));
     $$('[data-step-type]', root).forEach((el) => el.addEventListener('click', () => {
       const st = S.steps[Number(el.dataset.stepType)];
@@ -770,7 +787,7 @@ function treeColor(id) {
 }
 
 function triggerLabel(t) {
-  return { onhit: 'ao acertar', spellblade: 'lâmina encantada', active: 'ativo', proc: 'efeito' }[t] || t;
+  return { onhit: 'ao contato', spellblade: 'lâmina encantada', active: 'ativo', proc: 'efeito' }[t] || t;
 }
 
 function hpBar(hp, shield, max) {

@@ -1,9 +1,10 @@
-# LoL Lab — Laboratório de Dano
+# LoLab — Laboratório de Dano
 
 Site estático para estudar dano no League of Legends, **patch a patch**:
 
 - **Counter**: escolha os dois campeões, nível, ranks das habilidades, 6 itens, árvore de runas e fragmentos de cada lado. A barra com os campeões e os ícones das habilidades fica presa no topo ao rolar; passar o mouse numa habilidade mostra a evolução rank a rank.
-- **Interações especiais**: espírito da Illaoi (E: golpes no espírito ecoam como dano verdadeiro), possessão do Viego (ataques, Q/W/E, atributos e itens do possuído, com a cura da passiva), R usurpada do Sylas e Reino da Morte do Mordekaiser (rouba 10% dos atributos).
+- **Interações especiais, dentro da sequência de golpes**: 'E · Teste de Espírito' da Illaoi arranca o espírito (os golpes seguintes podem mirar o espírito; a linha mostra o dano no espírito e o eco verdadeiro no campeão, com escudo e reduções dele), 'Passiva · Possuir' do Viego, 'R · Usurpar' do Sylas e 'R · Reino da Morte' do Mordekaiser valem a partir do golpe em que acontecem.
+- **Telas no estilo do cliente**: Campeões como a seleção de campeões, Itens como a loja (filtros por atributo, classe, receita e em que se transforma) e Runas como a página de runas, com ícones oficiais (CommunityDragon) no lugar de textos.
 - **Atualizações**: todos os patches desde o 11.8; escolha um e veja o que mudou em relação ao anterior (atributos dos campeões, itens, runas e, por campeão, valores internos das habilidades), com link para as notas oficiais.
 - **Rota e feitiços**: a rota define o nível máximo (Topo chega ao 20 a partir do patch 16.1, pela missão de rota) e o 7º espaço de item do Atirador. Barreira, Curar, Incendiar e Exaustão entram no cenário com os valores do arquivo do jogo de cada patch.
 - **Curas**: Roubo de Vida (ataques), Vampirismo Universal, Conquistador, Gosto de Sangue, curas de passivas cadastradas (Illaoi, Darius) e o feitiço Curar, com Feridas Dolorosas (Incendiar e itens corta-cura) e limite na vida máxima.
@@ -25,7 +26,7 @@ Valores marcados como **estimado** dependem de algo que o painel não simula soz
 
 ## Cadastro de fórmulas por patch (`formulas/`)
 
-Os números vêm do patch escolhido, mas é preciso dizer **qual** fórmula é dano, de que tipo e quando acontece (ex.: "o ao acertar da Espada do Rei Destruído é físico e usa a vida atual do alvo").
+Os números vêm do patch escolhido, mas é preciso dizer **qual** fórmula é dano, de que tipo e quando acontece (ex.: "o dano ao contato da Espada do Rei Destruído é físico e usa a vida atual do alvo").
 
 - `formulas/index.json` lista os arquivos e a faixa de patches de cada um (`from` / `to`).
 - `formulas/base.json` vale para todos os patches.

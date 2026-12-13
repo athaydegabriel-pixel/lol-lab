@@ -28,6 +28,11 @@ export function prepareSide(side, env) {
   const ie = itemEffects(env.registry, env.allItems, env.itemsBin, side.items);
   const re = runeEffects(side.runes, env.registry, env.perksBin, env.runeNames);
   const champReg = env.registry.champions[model.id] || {};
+  // ações de interação do campeão de verdade (Viego possuindo outro continua com as dele)
+  const own = side.realModel || model;
+  const ownReg = env.registry.champions[own.id] || {};
+  const specials = (ownReg.specials || []).map((a) => ({ ...a, kind: 'special', fromRegistry: true,
+    selfHeal: a.selfHeal ? { ...a.selfHeal, src: own.slots[a.slot]?.src } : undefined }));
   // feitiços de invocador com efeito numérico viram ações do cenário
   const sumActions = [];
   for (const key of side.summoners || []) {
@@ -36,7 +41,9 @@ export function prepareSide(side, env) {
     const name = env.summoners?.[key]?.name || key;
     sumActions.push({ id: `sum:${key}`, kind: 'summoner', key, label: `Feitiço · ${name}`, type: v.kind === 'damage' ? 'true' : null, sum: v, est: v.est, note: v.note });
   }
-  side.actions = [...model.actions, ...ie.actions, ...re.actions, ...(champReg.actions || []).map((a) => ({ ...a, kind: 'ability', fromRegistry: true })), ...sumActions];
+  side.actions = [...model.actions, ...ie.actions, ...re.actions, ...(champReg.actions || []).map((a) => ({ ...a, kind: 'ability', fromRegistry: true })),
+    // ações de interação (E da Illaoi, R do Mordekaiser/Sylas, possessão do Viego): ligam um estado a partir daquele golpe
+    ...specials, ...sumActions];
   side.heals = [
     ...ie.heals, ...re.heals,
     ...(champReg.heals || []).map((h) => ({ ...h, src: h.slot ? model.slots[h.slot]?.src : null, source: 'champion', label: `${model.name} — ${h.label}` })),
@@ -261,7 +268,7 @@ export function applyComponent(attacker, defender, comp, state, opts = {}) {
 export function initialState(side) {
   const def = defenseOf(side);
   const maxHp = side.stats.total.hp;
-  return { hp: maxHp * clamp(Number(side.startHpPct ?? 100), 1, 100) / 100, shield: def.shield, def, grievous: 0, grievousFrom: '', exhausted: 0, healed: 0, usedOnce: new Set() };
+  return { maxHp, hp: maxHp * clamp(Number(side.startHpPct ?? 100), 1, 100) / 100, shield: def.shield, def, grievous: 0, grievousFrom: '', exhausted: 0, healed: 0, usedOnce: new Set() };
 }
 
 /** Feridas Dolorosas que um lado sofre (Incendiar, itens corta-cura do oponente). */
@@ -315,30 +322,87 @@ function healAfterStep(atk, def, action, comps, stA, stD, settings) {
 }
 
 /** Roda a sequência de passos. */
-export function simulate(sides, steps, settings) {
+/**
+ * Simula a sequência. `resolve(key, flags)` devolve o lado a usar naquele momento (ex.: Viego possuindo,
+ * Mordekaiser com atributos roubados); sem ele, usa `sides`.
+ * flags: spirit[ator] = espírito arrancado pela Illaoi; possess[ator] = campeão possuído; steal = quem abriu o Reino da Morte;
+ * usurp[ator] = Sylas já usurpou a ultimate.
+ */
+export function simulate(sides, steps, settings, resolve = null) {
+  const sideFor = (k, flags) => (resolve ? resolve(k, flags) : sides[k]);
   const st = { A: initialState(sides.A), B: initialState(sides.B) };
+  const flags = { spirit: {}, possess: {}, usurp: {}, steal: null };
   const rows = [];
   for (const [i, step] of steps.entries()) {
-    const atk = sides[step.actor]; const defKey = step.actor === 'A' ? 'B' : 'A'; const def = sides[defKey];
+    const defKey = step.actor === 'A' ? 'B' : 'A';
+    const before = JSON.parse(JSON.stringify(flags));
+    // gatilhos que mudam o próprio atacante antes do golpe (possessão)
+    const baseAtk = sideFor(step.actor, flags);
+    const pre = baseAtk.actions.find((a) => a.id === step.actionId) || sides[step.actor].actions.find((a) => a.id === step.actionId);
+    if (pre?.trigger === 'possess') {
+      if (step.possess) flags.possess[step.actor] = step.possess; else { rows.push({ i, step, missing: true, why: 'Escolha o campeão possuído (clique na imagem ao lado da ação).', flagsBefore: before }); continue; }
+    }
+    const atk = sideFor(step.actor, flags); const def = sideFor(defKey, flags);
     const stA = st[step.actor]; const stD = st[defKey];
+    // trocar de corpo (possessão) ou ganhar/perder vida máxima (Reino da Morte) mantém a % de vida
+    for (const [s0, side] of [[stA, atk], [stD, def]]) {
+      const mx = side.stats.total.hp;
+      if (s0.maxHp && Math.abs(mx - s0.maxHp) > 0.01) { s0.hp *= mx / s0.maxHp; s0.maxHp = mx; }
+    }
     const action = atk.actions.find((a) => a.id === step.actionId);
-    if (!action) { rows.push({ i, step, missing: true }); continue; }
+    if (!action) { rows.push({ i, step, missing: true, why: 'Ação não disponível neste momento.', flagsBefore: before }); continue; }
+    if (action.needs && !flags[action.needs]?.[step.actor]) {
+      rows.push({ i, step, action, missing: true, why: action.needs === 'usurp' ? 'Use "R · Usurpar" num passo anterior.' : 'Precisa de uma ação anterior.', flagsBefore: before }); continue;
+    }
     const reps = clamp(Number(step.reps || 1), 1, 50);
     const comps = []; const effects = [];
-    const spirit = step.target === 'spirit' && atk.spirit ? atk.spirit : null;
+    const sp = step.target === 'spirit' ? flags.spirit[step.actor] : null;
+    const spiritComps = []; let spiritInfo = null;
+    if (sp) spiritInfo = { hpBefore: sp.hp, max: sp.max, pct: sp.pct };
     for (let r = 0; r < reps; r++) {
       for (const c of rawComponents(atk, def, { ...action, type: step.typeOverride || action.type }, stD, { crit: step.crit, onHit: step.onHit })) {
-        if (spirit) {
-          // Illaoi E: o golpe acerta o espírito; uma % do dano antes da mitigação ecoa no campeão como dano verdadeiro
-          const echo = { ...c, type: 'true', raw: c.raw * spirit.pct, label: `${c.label} — eco do espírito (${Math.round(spirit.pct * 100)}%)`,
-            note: [`${Math.round(c.raw)} de dano bruto no espírito × ${(spirit.pct * 100).toFixed(1)}% = dano verdadeiro no campeão`, c.note].filter(Boolean).join('; '), est: c.est || spirit.est };
+        if (sp && sp.hp > 0) {
+          // Teste de Espírito: o golpe acerta o espírito (mesmas defesas do campeão, sem o escudo dele).
+          const ss = { ...stD, hp: sp.hp, shield: 0 };
+          const onSpirit = applyComponent(atk, def, c, ss, { settings, outMult: 1 - stA.exhausted });
+          // eco = dano antes da mitigação × % do Teste de Espírito, limitado à vida restante do espírito; vira dano verdadeiro no campeão
+          const echoRaw = Math.min(c.raw * sp.pct, sp.hp);
+          sp.hp = Math.max(0, sp.hp - onSpirit.final);
+          spiritComps.push(onSpirit);
+          const echo = { ...c, type: 'true', raw: echoRaw, label: `${c.label} — eco no campeão`,
+            note: `${Math.round(c.raw)} de dano bruto no espírito × ${(sp.pct * 100).toFixed(1)}% = dano verdadeiro (só escudo e reduções o diminuem)`, est: c.est || sp.est };
           comps.push(applyComponent(atk, def, echo, stD, { settings, outMult: 1 - stA.exhausted }));
         } else {
           comps.push(applyComponent(atk, def, c, stD, { settings, outMult: 1 - stA.exhausted }));
         }
       }
     }
+    if (sp) {
+      spiritInfo.hpAfter = sp.hp; spiritInfo.raw = spiritComps.reduce((s, c) => s + c.raw, 0); spiritInfo.final = spiritComps.reduce((s, c) => s + c.final, 0);
+      spiritInfo.comps = spiritComps;
+      if (sp.hp <= 0) {
+        delete flags.spirit[step.actor];
+        effects.push(`Espírito destruído: ${def.model.name} vira Recipiente (lentidão de 80% e Tentáculos surgem para golpeá-lo)`);
+      }
+    }
     const dealt = comps.reduce((s, c) => s + c.final, 0);
+    // gatilhos de interação
+    if (action.trigger === 'spirit') {
+      const info = atk.spiritInfo;
+      if (info) {
+        flags.spirit[step.actor] = { hp: stD.hp, max: stD.hp, pct: info.pct, est: info.est };
+        effects.push(`Espírito de ${def.model.name} arrancado (${Math.round(stD.hp)} de vida, dura 7s): nos próximos golpes, clique no alvo para golpear o espírito. Eco: ${(info.pct * 100).toFixed(1)}% do dano bruto.`);
+      } else effects.push('Aprenda a E (rank 1 ou mais) para arrancar o espírito.');
+    }
+    if (action.trigger === 'steal') {
+      if (atk.stealInfo) { flags.steal = step.actor; effects.push(atk.stealInfo.text); }
+      else effects.push('Aprenda a R para abrir o Reino da Morte.');
+    }
+    if (action.trigger === 'usurp') { flags.usurp[step.actor] = true; effects.push(`Ultimate de ${def.model.name} usurpada: aparece nas ações dos próximos passos.`); }
+    if (action.trigger === 'possess') effects.push(`${atk.realModel?.name || 'Viego'} possui ${atk.model.name.replace(/.*como /, '').replace(/\)$/, '')}: usa ataques, Q/W/E, atributos e itens dele até usar a R.`);
+    if (flags.possess[step.actor] && action.slot === 'R' && action.kind !== 'special') {
+      delete flags.possess[step.actor]; effects.push('A R encerra a possessão.');
+    }
     // efeitos que não são dano
     if (action.kind === 'summoner') {
       const s = action.sum;
@@ -353,19 +417,19 @@ export function simulate(sides, steps, settings) {
     if (def.grievousItem && def.grievousItem.when === 'attacked' && action.kind === 'attack' && stA.grievous < gwAmt) {
       applyGrievous(stA, gwAmt, def.grievousItem.name); effects.push(`Feridas Dolorosas ${Math.round(gwAmt * 100)}% em ${atk.model.name} (${def.grievousItem.name} ao ser atacado)`);
     }
-    // o espírito conta como campeão (o Tentáculo cura a Illaoi ao acertá-lo); roubo de vida aqui usa só o eco — aproximação
-    const heal = healAfterStep(atk, def, action, comps, stA, stD, settings);
-    rows.push({ i, step, action, actor: step.actor, target: defKey, comps, effects, heal,
-      total: dealt, raw: comps.reduce((s, c) => s + c.raw, 0),
+    // o espírito conta como campeão (o Tentáculo cura a Illaoi ao acertá-lo)
+    const heal = healAfterStep(atk, def, action, sp ? [...comps, ...spiritComps] : comps, stA, stD, settings);
+    rows.push({ i, step, action, actor: step.actor, target: defKey, comps, effects, heal, spirit: spiritInfo, flagsBefore: before,
+      atkModel: atk.model, total: dealt, raw: comps.reduce((s, c) => s + c.raw, 0),
       hpAfter: stD.hp, shieldAfter: stD.shield, maxHp: def.stats.total.hp,
       actorHp: stA.hp, actorShield: stA.shield, actorMaxHp: atk.stats.total.hp });
   }
-  return { rows, end: st };
+  return { rows, end: st, flags };
 }
 
 /** Visão geral: cada ação de `atk` aplicada uma vez em `def` com vida cheia. */
 export function overview(atk, def, settings, critMode = 'exp') {
-  return atk.actions.filter((a) => a.kind !== 'summoner' || a.sum?.kind === 'damage').map((a) => {
+  return atk.actions.filter((a) => a.kind !== 'special' && !a.needs && (a.kind !== 'summoner' || a.sum?.kind === 'damage')).map((a) => {
     const state = initialState(def);
     const comps = rawComponents(atk, def, a, state, { crit: critMode, onHit: true }).map((c) => applyComponent(atk, def, c, state, { settings }));
     const byType = { physical: 0, magic: 0, true: 0 };

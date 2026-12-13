@@ -65,7 +65,7 @@ class App {
     const runeNames = {};
     for (const t of trees) for (const s of t.slots) for (const r of s.runes) runeNames[r.id] = r.name;
     this.env = {
-      patch, registry, champList, allItems: riftItems(items), trees, perksBin, runeNames,
+      patch, registry, champList, allItems: riftItems(items), rawItems: items, trees, perksBin, runeNames,
       shardRows: shardRows(perkStyles), itemsBin: null, itemsBinReady: false,
       summoners: Object.fromEntries(Object.entries(summoners).filter(([, s]) => (s.modes || []).includes('CLASSIC'))),
       sharedBin: null, sharedBinReady: false,

@@ -276,7 +276,7 @@ const CALC_NOUN = {
   return: 'retorno', dash: 'avanço', mark: 'marca', proc: 'ativação', tick: 'tique', ticks: 'tiques', stack: 'acúmulo', stacks: 'acúmulos',
   second: 'segundo', sec: 'segundo', target: 'alvo', area: 'área', aoe: 'área', zone: 'zona', ad: 'DdA', ap: 'PdH', armor: 'armadura',
   mr: 'RM', mana: 'mana', ult: 'ultimate', ultimate: 'ultimate', spell: 'habilidade', ability: 'habilidade', auto: 'ataque básico', on: 'ao',
-  onhit: 'ao acertar', dot: 'ao longo do tempo', duration: 'duração', instance: 'instância', projectile: 'projétil', missile: 'projétil',
+  onhit: 'ao contato', dot: 'ao longo do tempo', duration: 'duração', instance: 'instância', projectile: 'projétil', missile: 'projétil',
   beam: 'raio', strike: 'golpe', swing: 'golpe', spin: 'giro', jump: 'salto', leap: 'salto', charge: 'carga', charged: 'carregado',
   storm: 'tempestade', rock: 'rocha', root: 'enraizamento', knock: 'arremesso', trap: 'armadilha', turret: 'torre', clone: 'clone',
   ally: 'aliado', enemy: 'inimigo', self: 'próprio', level: 'nível', rank: 'rank', time: 'tempo', over: 'ao longo do', amount: 'valor', value: 'valor',
